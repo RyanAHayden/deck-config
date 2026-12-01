@@ -1,0 +1,15 @@
+[Unit]
+Description=Sunshine game stream host (flatpak)
+PartOf=graphical-session.target
+After=graphical-session.target
+StartLimitIntervalSec=500
+StartLimitBurst=5
+
+[Service]
+ExecStart=/usr/bin/flatpak run dev.lizardbyte.app.Sunshine
+ExecStop=/usr/bin/flatpak kill dev.lizardbyte.app.Sunshine
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=graphical-session.target
