@@ -28,7 +28,10 @@ ssh "$H" 'sed -i -e "s/\"enable_kwin_script\": false/\"enable_kwin_script\": tru
 python3 partydeck/profile_saves.py "$PD"
 for p in "$PD"/profiles/*/; do
 	p=$(basename "$p"); [[ $p == .* ]] && continue
-	ssh "$H" "mkdir -p '.local/share/partydeck/profiles/$p/gamesaves'"
+	# the skeleton PartyDeck's create_profile makes (it skips profiles whose dir exists; bwrap needs windata)
+	ssh "$H" "cd .local/share/partydeck/profiles && mkdir -p '$p/gamesaves' '$p/windata/AppData/Local/Temp' '$p/windata/AppData/LocalLow' \
+		'$p/windata/AppData/Roaming' '$p/windata/Documents' '$p/windata/Saved Games' '$p/windata/Desktop' '$p/home/.local/share' \
+		'$p/home/.config' '$p/steam/settings' && { test -f '$p/steam/settings/configs.user.ini' || printf '[user::general]\\naccount_name=%s' '$p' > '$p/steam/settings/configs.user.ini'; }"
 	for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium LAN)" "CoD WaW (Plutonium LAN)"; do
 		[ -d "$PD/profiles/$p/gamesaves/$h" ] && rsync -a --ignore-existing --exclude 'console*.log' --exclude 'games_*.log' \
 			"$PD/profiles/$p/gamesaves/$h" "$H:.local/share/partydeck/profiles/$p/gamesaves/"
