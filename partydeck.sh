@@ -1,5 +1,5 @@
 #!/bin/bash
-# Set up PartyDeck on the deck: AppImage + launcher, the desktop's Plutonium handlers (BO2 ZM/MP, BO1, WaW)
+# Set up PartyDeck on the deck: launcher (installs/updates PartyDeck), the desktop's Plutonium handlers (BO2 ZM/MP, BO1, WaW)
 # repointed at the deck's game library, and a "PartyDeck" Steam shortcut (restarts Steam). Safe to rerun.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -9,11 +9,10 @@ PD=~/.local/share/partydeck
 ssh "$H" 'mkdir -p ~/.local/bin ~/Applications ~/.local/share/partydeck/handlers /tmp/pd'
 scp -q partydeck/partydeck-launch "$H":.local/bin/
 scp -q partydeck/fix_handlers.py tools/add_shortcut.py "$H":/tmp/pd/
+scp -qr partydeck/grid "$H":/tmp/pd/  # art, named by suffix after the appid
 
-# AppImage: latest release, only if missing (PartyDeck itself says when there's an update)
-ssh "$H" 'test -x ~/Applications/partydeck.AppImage || {
-  url=$(curl -fsS https://api.github.com/repos/partydeck/partydeck/releases/latest | grep -o "https://[^\"]*anylinux-x86_64.AppImage" | head -1)
-  curl -fL -o ~/Applications/partydeck.AppImage "$url" && chmod +x ~/Applications/partydeck.AppImage; }'
+# PartyDeck itself: the launcher installs/updates the SteamOS build of deck-config's patched release
+ssh "$H" '~/.local/bin/partydeck-launch --update'
 
 for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium LAN)" "CoD WaW (Plutonium LAN)"; do
 	rsync -a --delete "$PD/handlers/$h" "$H":.local/share/partydeck/handlers/
@@ -46,6 +45,7 @@ v=$(ls -t ~/.local/share/Steam/userdata/*/config/shortcuts.vdf | head -1); g=$(d
 cp "$v" "$v.bak-partydeck"
 out=$(python3 /tmp/pd/add_shortcut.py "$v" /tmp/pd/shortcuts.vdf PartyDeck "$HOME/.local/bin/partydeck-launch" "$HOME/Applications" "$g" "--kwin --fullscreen")
 echo "$out"
+aid=${out##* }; mkdir -p "$g"; for f in /tmp/pd/grid/* /tmp/pd/grid/.png; do cp -n "$f" "$g/$aid$(basename "$f")"; done
 case $out in exists*) exit 0;; esac
 ~/.local/share/Steam/steam.sh -shutdown >/dev/null 2>&1 &
 for i in $(seq 120); do pgrep -x steam >/dev/null || break; sleep 0.5; done

@@ -1,0 +1,54 @@
+# Patched PartyDeck: the newest official release with partydeck/auto-profile.patch (new players get the next unused
+# profile, not a guest). Only the main binary changes: built in upstream's SteamOS (Holo) toolchain image, then
+# swapped into both official release files. Published as release partydeck-<tag>-p<patch hash>; partydeck-launch
+# installs the newest on start. Hourly check is a few seconds when there's nothing new. Rebuild: gh workflow run partydeck.yml
+# ponytail: GitHub pauses schedules after 60 days without a repo commit; re-enable in the Actions tab if so.
+name: PartyDeck
+on:
+  schedule: [{ cron: "23 * * * *" }]
+  workflow_dispatch:
+  push: { branches: [main], paths: [partydeck/auto-profile.patch, .github/workflows/partydeck.yml] }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Anything new?
+        id: v
+        run: |
+          tag=$(gh release view --repo partydeck/partydeck --json tagName --jq .tagName)
+          rel="partydeck-$tag-p$(git hash-object partydeck/auto-profile.patch | cut -c1-7)"
+          echo "tag=$tag rel=$rel"; echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "rel=$rel" >> "$GITHUB_OUTPUT"
+          gh release view "$rel" >/dev/null 2>&1 && echo done=1 >> "$GITHUB_OUTPUT" || true
+      - name: Build patched binary
+        if: ${{ !steps.v.outputs.done }}
+        run: |
+          git clone -q --depth 1 --branch "${{ steps.v.outputs.tag }}" https://github.com/partydeck/partydeck src
+          git -C src apply ../partydeck/auto-profile.patch
+          # same image upstream's dist/Dockerfile.holo pins: SteamOS's glibc
+          docker run --rm -v "$PWD/src:/src" -w /src -e RUSTUP_HOME=/.rustup -e PATH=/.cargo/bin:/usr/bin:/bin \
+            ghcr.io/steamdeckhomebrew/holo-toolchain-rust@sha256:818de45e147f35798c66498380b31bd1fe8bf75afdf0a22b027053706836faf1 \
+            sh -c 'pacman -Sy --noconfirm --needed openssl pkgconf base-devel >/dev/null && cargo build --release && strip target/release/partydeck'
+      - name: Swap it into the official release files
+        if: ${{ !steps.v.outputs.done }}
+        run: |
+          mkdir up out so ai
+          gh release download "${{ steps.v.outputs.tag }}" --repo partydeck/partydeck -D up -p '*SteamOS-x86_64.tar.gz' -p '*anylinux-x86_64.AppImage'
+          bin=src/target/release/partydeck
+          tar xzf up/*SteamOS*.tar.gz -C so && cp "$bin" so/partydeck && tar czf out/partydeck-SteamOS-x86_64.tar.gz -C so .
+          a=$(realpath up/*anylinux*.AppImage); chmod +x "$a"
+          (cd ai && "$a" --appimage-extract >/dev/null)
+          rm ai/AppDir/shared/bin/partydeck && cp "$bin" ai/AppDir/shared/bin/partydeck
+          curl -fsSL -o dwarfs-universal https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-universal-0.15.10-Linux-x86_64
+          chmod +x dwarfs-universal  # picks its tool from argv0: keep this name
+          ./dwarfs-universal --tool=mkdwarfs -i ai/AppDir -o payload.dwarfs -l7 --log-level=warn
+          o=out/partydeck-anylinux-x86_64.AppImage
+          head -c "$("$a" --appimage-offset)" "$a" > "$o" && cat payload.dwarfs >> "$o" && chmod +x "$o"
+          "$o" --help | head -1
+      - name: Publish
+        if: ${{ !steps.v.outputs.done }}
+        run: |
+          gh release create "${{ steps.v.outputs.rel }}" out/* --latest --title "PartyDeck ${{ steps.v.outputs.tag }} + auto-profile" \
+            --notes "Official PartyDeck ${{ steps.v.outputs.tag }} with partydeck/auto-profile.patch (new players get the next unused profile instead of a guest). Installed and updated by partydeck/partydeck-launch."

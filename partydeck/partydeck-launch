@@ -1,6 +1,27 @@
 #!/bin/bash
-# Launch PartyDeck from ~/Applications/partydeck.AppImage (rename a new release's download to that name).
+# Launch PartyDeck, first updating it to the newest build in deck-config's GitHub releases: official releases with
+# partydeck/auto-profile.patch, built by deck-config's .github/workflows/partydeck.yml. The Deck runs the SteamOS
+# build (~/Applications/partydeck/), everything else the AppImage. --update: install/update only, don't launch.
 # Same script on the desktop (~/dotfiles/bin) and the Steam Deck (deck-config partydeck/): keep them identical.
+valve=; [ "$(cat /sys/class/dmi/id/board_vendor 2>/dev/null)" = Valve ] && valve=1
+if [ "$valve" ]; then kind=SteamOS-x86_64.tar.gz app=~/Applications/partydeck/partydeck
+else kind=anylinux-x86_64.AppImage app=~/Applications/partydeck.AppImage; fi
+vf=~/Applications/.partydeck-version  # release asset URL installed (has the tag)
+url=$(curl -fsS -m 5 https://api.github.com/repos/RyanAHayden/deck-config/releases/latest | grep -o "https://[^\"]*/partydeck-$kind" | head -1)
+if [ -n "$url" ] && { [ "$url" != "$(cat "$vf" 2>/dev/null)" ] || [ ! -x "$app" ]; }; then  # offline: keep what's there
+	echo "partydeck-launch: installing $url"
+	t=$(mktemp -d ~/Applications/.partydeck-XXXXXX)
+	if curl -fsSL -m 900 -o "$t/dl" "$url"; then
+		if [ "$valve" ]; then
+			mkdir "$t/pd" && tar xzf "$t/dl" -C "$t/pd" && rm -rf ~/Applications/partydeck && mv "$t/pd" ~/Applications/partydeck
+		else
+			chmod +x "$t/dl" && mv "$t/dl" "$app"
+		fi && echo "$url" > "$vf"
+	fi
+	rm -rf "$t"
+fi
+[ "$1" = --update ] && exit 0
+
 # Stale BO3 crash markers make it start in safe mode (from the old GamingModeLauncher.sh).
 find ~/.local/share/partydeck/profiles/ -path "*/gamesaves/BO3/BlackOps3.start" -delete 2>/dev/null
 
@@ -15,11 +36,10 @@ find ~/.local/share/partydeck/profiles/ -path "*/gamesaves/BO3/BlackOps3.start" 
 #   so on the Deck list only Steam Input pads; elsewhere list only raw pads. Both avoid one controller showing twice.
 f=~/.local/share/partydeck/settings.json
 if [ -f "$f" ]; then
-	pads=NoSteamInput
-	[ "$(cat /sys/class/dmi/id/board_vendor 2>/dev/null)" = Valve ] && pads=OnlySteamInput
+	pads=NoSteamInput; [ "$valve" ] && pads=OnlySteamInput
 	sed -i -e 's/"enable_kwin_script": false/"enable_kwin_script": true/' \
 		-e 's/"gamescope_sdl_backend": false/"gamescope_sdl_backend": true/' \
 		-e "s/\"pad_filter_type\": \"[A-Za-z]*\"/\"pad_filter_type\": \"$pads\"/" "$f"
 fi
 
-exec ~/Applications/partydeck.AppImage "$@"
+exec "$app" "$@"
