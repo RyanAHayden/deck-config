@@ -19,8 +19,21 @@ for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium 
 	rsync -a --delete "$PD/handlers/$h" "$H":.local/share/partydeck/handlers/
 done
 ssh "$H" "test -f ~/.local/share/partydeck/settings.json" || scp -q "$PD/settings.json" "$H":.local/share/partydeck/
-# the desktop saves enable_kwin_script=false (not Plasma); Gaming Mode needs it on to tile the game windows
-ssh "$H" 'sed -i "s/\"enable_kwin_script\": false/\"enable_kwin_script\": true/" ~/.local/share/partydeck/settings.json'
+# The desktop saves enable_kwin_script=false (not Plasma); Gaming Mode needs it on to tile the game windows.
+# gamescope's default Wayland backend keeps unmapping its window under the nested KWin while BO2 runs (the
+# game then stays hidden behind "Launching..."); the SDL backend shows it.
+ssh "$H" 'sed -i -e "s/\"enable_kwin_script\": false/\"enable_kwin_script\": true/" -e "s/\"gamescope_sdl_backend\": false/\"gamescope_sdl_backend\": true/" ~/.local/share/partydeck/settings.json'
+
+# Profiles: seed every desktop profile's Plutonium saves with its own settings, then copy just those saves over
+python3 partydeck/profile_saves.py "$PD"
+for p in "$PD"/profiles/*/; do
+	p=$(basename "$p"); [[ $p == .* ]] && continue
+	ssh "$H" "mkdir -p '.local/share/partydeck/profiles/$p/gamesaves'"
+	for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium LAN)" "CoD WaW (Plutonium LAN)"; do
+		[ -d "$PD/profiles/$p/gamesaves/$h" ] && rsync -a --ignore-existing --exclude 'console*.log' --exclude 'games_*.log' \
+			"$PD/profiles/$p/gamesaves/$h" "$H:.local/share/partydeck/profiles/$p/gamesaves/"
+	done
+done
 
 # game library = the one holding BO2 (SD card)
 ssh "$H" 'lib=$(dirname "$(dirname "$(dirname "$(ls -d /run/media/deck/*/steamapps/common/"Call of Duty Black Ops II" ~/.local/share/Steam/steamapps/common/"Call of Duty Black Ops II" 2>/dev/null | head -1)")")")
