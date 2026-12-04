@@ -26,7 +26,7 @@ jobs:
         if: ${{ !steps.v.outputs.done }}
         run: |
           git clone -q --depth 1 --branch "${{ steps.v.outputs.tag }}" https://github.com/partydeck/partydeck src
-          git -C src apply ../partydeck/patches/*.patch
+          git -C src apply "$PWD"/partydeck/patches/*.patch
           # same image upstream's dist/Dockerfile.holo pins: SteamOS's glibc
           docker run --rm -v "$PWD/src:/src" -w /src -e RUSTUP_HOME=/.rustup -e PATH=/.cargo/bin:/usr/bin:/bin \
             ghcr.io/steamdeckhomebrew/holo-toolchain-rust@sha256:818de45e147f35798c66498380b31bd1fe8bf75afdf0a22b027053706836faf1 \
