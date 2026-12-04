@@ -33,14 +33,13 @@ find ~/.local/share/partydeck/profiles/ -path "*/gamesaves/BO3/BlackOps3.start" 
 # PartyDeck saves its UI settings back to settings.json, so pin the ones these machines need before every start:
 # - KWin script on (tiles the instances) and gamescope's SDL backend: its Wayland backend keeps unmapping its
 #   window under the nested KWin while BO2 runs, so the game stays hidden.
-# - Controllers: the Deck's own controls exist only as a Steam Input pad and Steam wraps every other pad in one too,
-#   so on the Deck list only Steam Input pads; elsewhere list only raw pads. Both avoid one controller showing twice.
+# - Controllers: list only Steam Input pads. Steam wraps every pad in one (a Steam Controller or the Deck's own controls
+#   exist only as one), so each controller shows once. Needs Steam running, as when launched from it.
 f=~/.local/share/partydeck/settings.json
 if [ -f "$f" ]; then
-	pads=NoSteamInput; [ "$valve" ] && pads=OnlySteamInput
 	sed -i -e 's/"enable_kwin_script": false/"enable_kwin_script": true/' \
 		-e 's/"gamescope_sdl_backend": false/"gamescope_sdl_backend": true/' \
-		-e "s/\"pad_filter_type\": \"[A-Za-z]*\"/\"pad_filter_type\": \"$pads\"/" "$f"
+		-e "s/\"pad_filter_type\": \"[A-Za-z]*\"/\"pad_filter_type\": \"OnlySteamInput\"/" "$f"
 fi
 
 exec "$app" "$@"
