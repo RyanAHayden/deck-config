@@ -7,7 +7,8 @@ valve=; [ "$(cat /sys/class/dmi/id/board_vendor 2>/dev/null)" = Valve ] && valve
 if [ "$valve" ]; then kind=SteamOS-x86_64.tar.gz app=~/Applications/partydeck/partydeck
 else kind=anylinux-x86_64.AppImage app=~/Applications/partydeck.AppImage; fi
 vf=~/Applications/.partydeck-version  # release asset URL installed (has the tag)
-url=$(curl -fsS -m 5 https://api.github.com/repos/RyanAHayden/deck-config/releases/latest | grep -o "https://[^\"]*/partydeck-$kind" | head -1)
+# the latest/download redirect names the release's tag (no API call, so no rate limit)
+url=$(curl -fsS -m 5 -o /dev/null -w '%{redirect_url}' "https://github.com/RyanAHayden/deck-config/releases/latest/download/partydeck-$kind")
 if [ -n "$url" ] && { [ "$url" != "$(cat "$vf" 2>/dev/null)" ] || [ ! -x "$app" ]; }; then  # offline: keep what's there
 	echo "partydeck-launch: installing $url"
 	t=$(mktemp -d ~/Applications/.partydeck-XXXXXX)
