@@ -4,7 +4,7 @@
 PartyDeck copies a handler's profile_copy_gamesave into profiles/<name>/gamesaves/<handler> the first time a
 profile plays it, which drops the profile's settings. This seeds those saves up front: start from the handler's
 default save, then copy the profile's personal dvars (FOV, sensitivity, aim/gamepad, crosshair, frame cap) from
-its BO2 MP config into each config file that already has that dvar. Existing saves are only updated, never
+its BO2 MP config into each config file that already has that dvar (gamepad on, BO2 windowed fullscreen). Existing saves are only updated, never
 replaced. Usage: profile_saves.py [partydeck_dir]   (default ~/.local/share/partydeck)
 """
 import re, shutil, sys
@@ -27,7 +27,12 @@ def apply(cfg: Path, mine: dict) -> int:
         m = SETA.match(line)
         if not m:
             continue
-        v = "1" if m[1] == "gpad_enabled" else mine.get(m[1])
+        if m[1] == "gpad_enabled":
+            v = "1"
+        elif m[1] == "r_fullscreen" and cfg.name.startswith("plutonium_"):
+            v = "2"  # BO2: windowed fullscreen; exclusive (1) can't set odd splitscreen sizes -> DirectX error
+        else:
+            v = mine.get(m[1])
         if v is not None and v != m[2]:
             lines[i], n = f'seta {m[1]} "{v}"', n + 1
     cfg.write_text("\n".join(lines) + "\n")
