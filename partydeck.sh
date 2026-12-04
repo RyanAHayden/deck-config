@@ -19,11 +19,7 @@ for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium 
 	rsync -a --delete "$PD/handlers/$h" "$H":.local/share/partydeck/handlers/
 done
 ssh "$H" "test -f ~/.local/share/partydeck/settings.json" || scp -q "$PD/settings.json" "$H":.local/share/partydeck/
-# The desktop saves enable_kwin_script=false (not Plasma); Gaming Mode needs it on to tile the game windows.
-# gamescope's default Wayland backend keeps unmapping its window under the nested KWin while BO2 runs (the
-# game then stays hidden behind "Launching..."); the SDL backend shows it.
-# Gaming Mode wraps every pad in a Steam Input pad (the Deck's own controls exist only that way): list only those.
-ssh "$H" 'sed -i -e "s/\"enable_kwin_script\": false/\"enable_kwin_script\": true/" -e "s/\"gamescope_sdl_backend\": false/\"gamescope_sdl_backend\": true/" -e "s/\"pad_filter_type\": \"[A-Za-z]*\"/\"pad_filter_type\": \"OnlySteamInput\"/" ~/.local/share/partydeck/settings.json'
+# PartyDeck settings (KWin script, gamescope SDL backend, Steam Input pads only) are pinned by partydeck-launch.
 
 # Profiles: seed every desktop profile's Plutonium saves with its own settings, then copy just those saves over
 python3 partydeck/profile_saves.py "$PD"

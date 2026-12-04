@@ -1,8 +1,25 @@
 #!/bin/bash
 # Launch PartyDeck from ~/Applications/partydeck.AppImage (rename a new release's download to that name).
-# Stale BO3 crash markers make it start in safe mode.
+# Same script on the desktop (~/dotfiles/bin) and the Steam Deck (deck-config partydeck/): keep them identical.
+# Stale BO3 crash markers make it start in safe mode (from the old GamingModeLauncher.sh).
 find ~/.local/share/partydeck/profiles/ -path "*/gamesaves/BO3/BlackOps3.start" -delete 2>/dev/null
+
 # --kwin runs PartyDeck in its own nested KWin. PartyDeck only tiles the game windows there (KWin script) when it
 # thinks it is in Plasma, else they stay hidden behind its "Launching..." screen. SteamOS Gaming Mode sets this already.
 [[ " $* " == *" --kwin "* ]] && export HOMETEST_DESKTOP_SESSION=plasma
+
+# PartyDeck saves its UI settings back to settings.json, so pin the ones these machines need before every start:
+# - KWin script on (tiles the instances) and gamescope's SDL backend: its Wayland backend keeps unmapping its
+#   window under the nested KWin while BO2 runs, so the game stays hidden.
+# - Controllers: the Deck's own controls exist only as a Steam Input pad and Steam wraps every other pad in one too,
+#   so on the Deck list only Steam Input pads; elsewhere list only raw pads. Both avoid one controller showing twice.
+f=~/.local/share/partydeck/settings.json
+if [ -f "$f" ]; then
+	pads=NoSteamInput
+	[ "$(cat /sys/class/dmi/id/board_vendor 2>/dev/null)" = Valve ] && pads=OnlySteamInput
+	sed -i -e 's/"enable_kwin_script": false/"enable_kwin_script": true/' \
+		-e 's/"gamescope_sdl_backend": false/"gamescope_sdl_backend": true/' \
+		-e "s/\"pad_filter_type\": \"[A-Za-z]*\"/\"pad_filter_type\": \"$pads\"/" "$f"
+fi
+
 exec ~/Applications/partydeck.AppImage "$@"
