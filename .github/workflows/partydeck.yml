@@ -7,7 +7,7 @@ name: PartyDeck
 on:
   schedule: [{ cron: "23 * * * *" }]
   workflow_dispatch:
-  push: { branches: [main], paths: [partydeck/auto-profile.patch, .github/workflows/partydeck.yml] }
+  push: { branches: [master], paths: [partydeck/auto-profile.patch, .github/workflows/partydeck.yml] }
 permissions: { contents: write }
 jobs:
   build:
