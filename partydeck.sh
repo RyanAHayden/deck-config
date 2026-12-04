@@ -11,7 +11,7 @@ scp -q partydeck/partydeck-launch "$H":.local/bin/
 scp -q partydeck/fix_handlers.py tools/add_shortcut.py "$H":/tmp/pd/
 scp -qr partydeck/grid "$H":/tmp/pd/  # art, named by suffix after the appid
 
-# PartyDeck itself: the launcher installs/updates the SteamOS build of deck-config's patched release
+# PartyDeck itself: the launcher installs/updates the SteamOS build from RyanAHayden/partydeck-patched
 ssh "$H" '~/.local/bin/partydeck-launch --update'
 
 for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium LAN)" "CoD WaW (Plutonium LAN)"; do
