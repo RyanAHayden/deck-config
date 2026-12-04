@@ -19,6 +19,8 @@ for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium 
 	rsync -a --delete "$PD/handlers/$h" "$H":.local/share/partydeck/handlers/
 done
 ssh "$H" "test -f ~/.local/share/partydeck/settings.json" || scp -q "$PD/settings.json" "$H":.local/share/partydeck/
+# the desktop saves enable_kwin_script=false (not Plasma); Gaming Mode needs it on to tile the game windows
+ssh "$H" 'sed -i "s/\"enable_kwin_script\": false/\"enable_kwin_script\": true/" ~/.local/share/partydeck/settings.json'
 
 # game library = the one holding BO2 (SD card)
 ssh "$H" 'lib=$(dirname "$(dirname "$(dirname "$(ls -d /run/media/deck/*/steamapps/common/"Call of Duty Black Ops II" ~/.local/share/Steam/steamapps/common/"Call of Duty Black Ops II" 2>/dev/null | head -1)")")")

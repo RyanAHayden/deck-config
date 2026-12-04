@@ -2,4 +2,7 @@
 # Launch PartyDeck from ~/Applications/partydeck.AppImage (rename a new release's download to that name).
 # Stale BO3 crash markers make it start in safe mode.
 find ~/.local/share/partydeck/profiles/ -path "*/gamesaves/BO3/BlackOps3.start" -delete 2>/dev/null
+# --kwin runs PartyDeck in its own nested KWin. PartyDeck only tiles the game windows there (KWin script) when it
+# thinks it is in Plasma, else they stay hidden behind its "Launching..." screen. SteamOS Gaming Mode sets this already.
+[[ " $* " == *" --kwin "* ]] && export HOMETEST_DESKTOP_SESSION=plasma
 exec ~/Applications/partydeck.AppImage "$@"
