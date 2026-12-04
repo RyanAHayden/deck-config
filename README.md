@@ -7,6 +7,10 @@ Setup for the Steam Deck (`deck`, SteamOS, user `deck`). Small on purpose.
 - `pull.sh` — snapshot the deck into `state/` (shortcuts, flatpaks, AppImages, enabled user units,
   Proton per shortcut, RetroArch config). `state/` is gitignored: it's personal (paths, account id), so it
   stays local. The Steam account is detected (most recently used `userdata` folder); set `STEAM_ID` to pick one.
+- `partydeck.sh` — PartyDeck splitscreen: installs `~/Applications/partydeck.AppImage` (latest release, if missing;
+  PartyDeck says when to update: save the new one under that name) and `~/.local/bin/partydeck-launch`, syncs the
+  desktop's Plutonium handlers (BO2 ZM/MP, BO1, WaW) with `path_gameroot` repointed at the deck's library, and adds
+  a "PartyDeck" Steam shortcut (`--kwin --fullscreen`; restarts Steam).
 - `tools/shortcuts.py` — reads Steam's binary `shortcuts.vdf` as JSON.
 - `tools/add_shortcut.py IN OUT NAME EXE STARTDIR GRIDDIR [LAUNCHOPTS]` — appends a non-Steam shortcut
   (no-op if the name exists) and prints its appid; put art in GRIDDIR as `<appid>.png`, `<appid>p.png`,

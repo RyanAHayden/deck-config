@@ -1,0 +1,5 @@
+#!/bin/bash
+# Launch PartyDeck from ~/Applications/partydeck.AppImage (rename a new release's download to that name).
+# Stale BO3 crash markers make it start in safe mode.
+find ~/.local/share/partydeck/profiles/ -path "*/gamesaves/BO3/BlackOps3.start" -delete 2>/dev/null
+exec ~/Applications/partydeck.AppImage "$@"
