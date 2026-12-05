@@ -1,5 +1,5 @@
 #!/bin/bash
-# Set up PartyDeck on the deck: launcher (installs/updates PartyDeck), the desktop's Plutonium handlers (BO2 ZM/MP, BO1, WaW)
+# Set up PartyDeck on the deck: launcher (installs/updates PartyDeck), the desktop's CoD handlers (Plutonium BO2 ZM/MP, BO1, WaW; BO3 boiii)
 # repointed at the deck's game library, and a "PartyDeck" Steam shortcut (restarts Steam). Safe to rerun.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -10,11 +10,13 @@ ssh "$H" 'mkdir -p ~/.local/bin ~/Applications ~/.local/share/partydeck/handlers
 scp -q partydeck/partydeck-launch "$H":.local/bin/
 scp -q partydeck/fix_handlers.py tools/add_shortcut.py "$H":/tmp/pd/
 scp -qr partydeck/grid "$H":/tmp/pd/  # art, named by suffix after the appid
+# BO3 runs the game dir's boiii.exe (BO3 handler); the deck's install has none, so bring the desktop's
+scp -q ~/.local/share/Steam/steamapps/common/"Call of Duty Black Ops III"/boiii.exe "$H":/tmp/pd/
 
 # PartyDeck itself: the launcher installs/updates the SteamOS build from RyanAHayden/partydeck-patched
 ssh "$H" '~/.local/bin/partydeck-launch --update'
 
-for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium LAN)" "CoD WaW (Plutonium LAN)"; do
+for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium LAN)" "CoD WaW (Plutonium LAN)" BO3; do
 	rsync -a --delete "$PD/handlers/$h" "$H":.local/share/partydeck/handlers/
 done
 ssh "$H" "test -f ~/.local/share/partydeck/settings.json" || scp -q "$PD/settings.json" "$H":.local/share/partydeck/
@@ -28,7 +30,7 @@ for p in "$PD"/profiles/*/; do
 	ssh "$H" "cd .local/share/partydeck/profiles && mkdir -p '$p/gamesaves' '$p/windata/AppData/Local/Temp' '$p/windata/AppData/LocalLow' \
 		'$p/windata/AppData/Roaming' '$p/windata/Documents' '$p/windata/Saved Games' '$p/windata/Desktop' '$p/home/.local/share' \
 		'$p/home/.config' '$p/steam/settings' && { test -f '$p/steam/settings/configs.user.ini' || printf '[user::general]\\naccount_name=%s' '$p' > '$p/steam/settings/configs.user.ini'; }"
-	for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium LAN)" "CoD WaW (Plutonium LAN)"; do
+	for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium LAN)" "CoD WaW (Plutonium LAN)" BO3; do
 		[ -d "$PD/profiles/$p/gamesaves/$h" ] && rsync -a --ignore-existing --exclude 'console*.log' --exclude 'games_*.log' \
 			"$PD/profiles/$p/gamesaves/$h" "$H:.local/share/partydeck/profiles/$p/gamesaves/"
 	done
