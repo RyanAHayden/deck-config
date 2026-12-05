@@ -30,8 +30,8 @@ find ~/.local/share/partydeck/profiles/ -path "*/gamesaves/BO3/BlackOps3.start" 
 # thinks it is in Plasma, else they stay hidden behind its "Launching..." screen. SteamOS Gaming Mode sets this already.
 [[ " $* " == *" --kwin "* ]] && export HOMETEST_DESKTOP_SESSION=plasma
 # Inside gamescope (Gaming Mode) the nested KWin must take gamescope's Xwayland: its Wayland backend needs
-# wl_subcompositor, which gamescope doesn't offer, and it crashes. KWin picks Wayland whenever WAYLAND_DISPLAY is set,
-# which the desktop's Gaming Mode (bin/gaming-mode, gamescope --expose-wayland) does; SteamOS doesn't set it.
+# wl_subcompositor, which gamescope doesn't offer, and it crashes. KWin picks Wayland whenever WAYLAND_DISPLAY is set;
+# SteamOS leaves it unset, a gamescope nested in a desktop may not.
 [ -n "$GAMESCOPE_WAYLAND_DISPLAY" ] && unset WAYLAND_DISPLAY
 
 # PartyDeck saves its UI settings back to settings.json, so pin the ones these machines need before every start:
