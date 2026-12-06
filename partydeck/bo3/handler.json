@@ -10,7 +10,7 @@
   "args": "-launch -noupdate -unsafe-lua +set fs_game usermaps +name $PROFILE +set boiii_skipIntro 1 +set boiii_skipForestCinematic 1",
   "env": "PROTON_SPOOF_STEAMINPUT_VIDPID=1 EnableConfiguratorSupport=0",
   "sdl2_override": "No",
-  "pause_between_starts": null,
+  "pause_between_starts": 8,
   "use_goldberg": false,
   "steam_appid": 311210,
   "game_null_paths": []
