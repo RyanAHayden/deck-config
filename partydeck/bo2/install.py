@@ -15,7 +15,7 @@ for h in ("CoD BO2 Zombies Plutonium", "CoD BO2 MP Plutonium"):
     if not os.path.isdir(t6):
         continue
     # raw/ is searched first; main/ last, so the launcher's players/ copy wins over the empty default
-    for name, sub in (("partydeck_join.cfg", "raw"), ("partydeck_connect.cfg", "main")):
+    for name, sub in (("partydeck_join.cfg", "raw"), ("partydeck_connect.cfg", "main"), ("partydeck_players.cfg", "main")):
         os.makedirs(os.path.join(t6, sub), exist_ok=True)
         shutil.copy(os.path.join(here, name), os.path.join(t6, sub, name))
     if "Zombies" in h:  # the host spawns players who join during round 1 instead of leaving them watching
