@@ -45,7 +45,8 @@ pcall(function()
 end)
 
 local addCustomButtons = function(controller, menuId, buttonTable, isLeader)'''
-ADD_BTN = "    utils.AddSmallButton(controller, buttonTable, CoD.LobbyButtons.ZM_CONNECT_LAN, 4)\n"
+ADD_BTN = "    utils.AddLargeButton(controller, buttonTable, CoD.LobbyButtons.ZM_CONNECT_LAN, 1)\n"  # top: the menu opens on it
+OLD_BTN = "    utils.AddSmallButton(controller, buttonTable, CoD.LobbyButtons.ZM_CONNECT_LAN, 4)\n"
 THEATER = "    utils.AddLargeButton(controller, buttonTable, CoD.LobbyButtons.THEATER_ZM)\n"
 
 SETTINGS = '''  -- PartyDeck: SETTINGS second, right under RESUME GAME (ui_scripts/partydeck)
@@ -62,6 +63,7 @@ def patch_frontend(f):
     s = re.sub(r'-- PartyDeck: "JOIN LOCAL PARTY".*?\n' + re.escape(head), lambda m: head, s, flags=re.S)
     assert s.count(head) == 1, f
     s = s.replace(head, JOIN)
+    s = s.replace(OLD_BTN, "")
     if ADD_BTN not in s:
         assert s.count(THEATER) == 1, f
         s = s.replace(THEATER, THEATER + ADD_BTN)
