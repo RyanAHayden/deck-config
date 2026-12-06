@@ -3,8 +3,27 @@
 -- * Some workshop maps (Lost Souls) replace the pause menu with a single list that has no Settings and shows
 --   only 5 rows: adds a SETTINGS popup (BO3's own options widget) for the pause list's SETTINGS entry, and grows
 --   the map's list to fit every entry.
+-- * Game over (with custom_scripts/zm/partydeck_endgame.gsc): RESTART or CHANGE MAP / MENU for the host.
 -- Everything is pcall'd: on any error the map's menu is left as it was.
 if not Engine.IsInGame() then
+  -- the game-over menu's RESTART went back to the lobby (an in-game restart or map change loses these scripts):
+  -- start the same game again
+  pcall(function()
+    if Engine.DvarInt(nil, "partydeck_relaunch") == 1 then
+      Engine.SetDvar("partydeck_relaunch", 0)
+      -- once the lobby menu is made (this file runs too early, and Lua timers stop later in the load)
+      local newMenu = CoD.Menu.NewForUIEditor
+      CoD.Menu.NewForUIEditor = function(name, ...)
+        local menu = newMenu(name, ...)
+        if name == "Lobby" then
+          CoD.Menu.NewForUIEditor = newMenu
+          Engine.SetDvar("party_minplayers", 1)
+          Engine.Exec(nil, "launchgame")
+        end
+        return menu
+      end
+    end
+  end)
   return
 end
 
@@ -108,3 +127,92 @@ pcall(function()
   end
 end)
 log("loaded", tostring(Engine.GetCurrentMap()))
+
+
+-- Game over: custom_scripts/zm/partydeck_endgame.gsc holds the GAME OVER screen and sets partydeck_game_over; the
+-- pause menu can't open there, so the host gets this (4 = it's up). Both choices leave through the lobby (2), the way a game
+-- normally ends: an in-game map_restart or map change loses these ui_scripts until the next game from the lobby.
+local function toLobby(relaunch)
+  return function()
+    Engine.Exec(nil, "set partydeck_relaunch " .. relaunch .. "; set partydeck_game_over 2")
+  end
+end
+
+DataSources.PartyDeckEndGame = ListHelper_SetupDataSource("PartyDeckEndGame", function(controller)
+  return {
+    { models = { displayText = "RESTART", action = toLobby(1) } },
+    { models = { displayText = "CHANGE MAP / MENU", action = toLobby(0) } },
+  }
+end)
+
+LUI.createMenu.PartyDeckEndGameMenu = function(controller)
+  local self = CoD.Menu.NewForUIEditor("PartyDeckEndGameMenu")
+  self:setOwner(controller)
+  self:setLeftRight(true, true, 0, 0)
+  self:setTopBottom(true, true, 0, 0)
+  self.buttonModel = Engine.CreateModel(Engine.GetModelForController(controller), "PartyDeckEndGameMenu.buttonPrompts")
+  self.anyChildUsesUpdateState = true
+
+  local list = LUI.UIList.new(self, controller, 2, 0, nil, false, false, 0, 0, false, false)
+  list:makeFocusable()
+  list:setLeftRight(false, false, -190, 190)
+  list:setTopBottom(true, false, 440, 550)
+  list:setWidgetType(CoD.List1ButtonLarge_PH)
+  list:setVerticalCount(2)
+  list:setDataSource("PartyDeckEndGame")
+  self:addElement(list)
+  self.Options = list
+
+  self:AddButtonCallbackFunction(list, controller, Enum.LUIButton.LUI_KEY_XBA_PSCROSS, "ENTER", function(element, menu, c)
+    ProcessListAction(self, element, c)
+    return true
+  end, function(element, menu)
+    CoD.Menu.SetButtonLabel(menu, Enum.LUIButton.LUI_KEY_XBA_PSCROSS, "MENU_SELECT")
+    return true
+  end, false)
+
+  list.id = "Options"
+  self:processEvent({ name = "menu_loaded", controller = controller })
+  self:processEvent({ name = "update_state", menu = self })
+  list:processEvent({ name = "gain_focus", controller = controller })
+  LUI.OverrideFunction_CallOriginalSecond(self, "close", function(element)
+    element.Options:close()
+    Engine.UnsubscribeAndFreeModel(Engine.GetModel(Engine.GetModelForController(controller), "PartyDeckEndGameMenu.buttonPrompts"))
+  end)
+  return self
+end
+
+-- Opens the menu from the in-game HUD (T7Hud_ZM): a poller on it, added when the HUD builds its scoreboard rows (timers
+-- on the root or on the HUD that's up when this file runs stop later in the load).
+local function addEndGamePoller(hud)
+  local ticks = 0
+  hud:addElement(LUI.UITimer.newElementTimer(500, false, function()
+    if Engine.DvarInt(nil, "partydeck_game_over") ~= 1 then
+      ticks = 0
+      return
+    end
+    ticks = ticks + 1
+    -- 6 s of GAME OVER first
+    if ticks == 12 then
+      local ok, err = pcall(OpenPopup, hud, "PartyDeckEndGameMenu", 0)
+      if ok then
+        Engine.Exec(nil, "set partydeck_game_over 4") -- menu is up: keep holding
+      else
+        log("end game menu", tostring(err))
+      end
+    end
+  end))
+end
+
+pcall(function()
+  pcall(require, "ui.uieditor.widgets.Scoreboard.ScoreboardRowWidget")
+  local newRow = CoD.ScoreboardRowWidget.new
+  CoD.ScoreboardRowWidget.new = function(menu, controller, ...)
+    if controller == 0 and menu and not menu.partydeckEndGame then
+      menu.partydeckEndGame = true
+      pcall(addEndGamePoller, menu)
+      log("end game poller on", tostring(menu.menuName))
+    end
+    return newRow(menu, controller, ...)
+  end
+end)

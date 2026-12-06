@@ -5,8 +5,9 @@
 - the launch intro hidden in the handler overlay (fuse-overlayfs whiteout): the title screen waits for the video
   to end, ~15 s after the menus are loaded; Steam's own install keeps it
 - every profile's EZZ data (windata/AppData/Local/boiii/data/ui_scripts):
-  ui_scripts/partydeck (in-game: host port for JOIN LOCAL PARTY, pause-menu SETTINGS, pause list fit),
-  frontend_menus: JOIN LOCAL PARTY in the Zombies menu, party: SETTINGS second in the pause list.
+  ui_scripts/partydeck (in-game: host port for JOIN LOCAL PARTY, pause-menu SETTINGS, pause list fit, the
+  game-over menu), frontend_menus: JOIN LOCAL PARTY in the Zombies menu, party: SETTINGS second in the pause list,
+  custom_scripts/zm/partydeck_endgame.gsc: the game-over screen stays until the host picks RESTART or CHANGE MAP.
 Safe to run again."""
 import json, re, shutil
 from pathlib import Path
@@ -90,4 +91,5 @@ for ui in sorted(PD.glob("profiles/*/windata/AppData/Local/boiii/data/ui_scripts
     patch_frontend(ui / "frontend_menus/__init__.lua")
     patch_party(ui / "party/datasources_start_menu_game_options.lua")
     shutil.copytree(HERE / "ui_scripts/partydeck", ui / "partydeck", dirs_exist_ok=True)
+    shutil.copytree(HERE / "custom_scripts", ui.parent / "custom_scripts", dirs_exist_ok=True)
     print("BO3 PartyDeck mods:", ui.parents[5].name)
