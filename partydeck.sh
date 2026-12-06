@@ -9,6 +9,8 @@ PD=~/.local/share/partydeck
 # BO3: this machine's handler and profiles first get the deck-config BO3 mods (JOIN LOCAL PARTY, pause SETTINGS,
 # no launch intro); the copies below carry them to the deck
 python3 partydeck/bo3/install.py
+# BO2: the instances join whichever one starts a match (see partydeck/bo2/install.py)
+python3 partydeck/bo2/install.py
 
 ssh "$H" 'mkdir -p ~/.local/bin ~/Applications ~/.local/share/partydeck/handlers /tmp/pd'
 # New file renamed over the old: a running launcher (bash reads its script as it goes) keeps the old one
