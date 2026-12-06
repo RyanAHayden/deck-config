@@ -22,6 +22,11 @@ scp -qr partydeck/grid "$H":/tmp/pd/  # art, named by suffix after the appid
 # PartyDeck itself: the launcher installs/updates the SteamOS build from RyanAHayden/partydeck-patched
 ssh "$H" '~/.local/bin/partydeck-launch --update'
 
+# Handlers were renamed 2026-12-06: move the deck's old handler and profile save dirs to the new names (no-op after)
+ssh "$H" 'cd ~/.local/share/partydeck && for m in "CoD BO1 (Plutonium LAN)=CoD BO1 Zombies" "CoD BO2 Zombies Plutonium=CoD BO2 Zombies" \
+  "CoD BO2 MP Plutonium=CoD BO2 MP" "CoD WaW (Plutonium LAN)=CoD WaW Zombies" "BO3=CoD BO3 Zombies"; do o=${m%%=*} n=${m#*=}
+  [ -d "handlers/$o" ] && rm -rf "handlers/$o"
+  for g in profiles/*/gamesaves; do [ -d "$g/$o" ] && [ ! -e "$g/$n" ] && mv "$g/$o" "$g/$n"; done; done; true'
 for h in "CoD BO2 Zombies" "CoD BO2 MP" "CoD BO1 Zombies" "CoD WaW Zombies" "CoD BO3 Zombies"; do
 	rsync -a --delete "$PD/handlers/$h" "$H":.local/share/partydeck/handlers/
 done
