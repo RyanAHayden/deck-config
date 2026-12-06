@@ -49,6 +49,15 @@ done
 ssh "$H" 'lib=$(dirname "$(dirname "$(dirname "$(ls -d /run/media/deck/*/steamapps/common/"Call of Duty Black Ops II" ~/.local/share/Steam/steamapps/common/"Call of Duty Black Ops II" 2>/dev/null | head -1)")")")
   python3 /tmp/pd/fix_handlers.py "$lib"'
 
+# EZZ won't start without a Windows Steam client in the prefix ("Steam must be installed"): the desktop's prefixes
+# have one, the deck's PartyDeck-made ones only an empty Steam dir. Copy the files it checks/loads into each.
+F="$PD/prefixes/1/drive_c/Program Files (x86)/Steam"
+for n in $(ssh "$H" 'ls ~/.local/share/partydeck/prefixes/ 2>/dev/null'); do
+	ssh "$H" "test -d '.local/share/partydeck/prefixes/$n/drive_c'" &&
+		rsync -a --mkpath "$F"/{steam.exe,steamclient64.dll,steamclient.dll,tier0_s64.dll,vstdlib_s64.dll} \
+			"$H:.local/share/partydeck/prefixes/$n/drive_c/Program Files (x86)/Steam/"
+done
+
 # Steam shortcut: Steam rewrites shortcuts.vdf on exit, so add it to a copy and swap it in once steam exits
 ssh "$H" 'cat > /tmp/pd/shortcut.sh' <<'SH'
 set -e
