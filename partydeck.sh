@@ -46,12 +46,14 @@ for p in "$PD"/profiles/*/; do
 			"$PD/profiles/$p/gamesaves/$h" "$H:.local/share/partydeck/profiles/$p/gamesaves/"
 	done
 	# BO3 (EZZ boiii, in the handler's overlay so Steam's own BO3 stays stock): its data, and the launcher settings
-	# (skip intros) that the --ignore-existing copy above wouldn't update
+	# (skip intros) and graphics that the --ignore-existing copy above wouldn't update
 	b="$PD/profiles/$p/windata/AppData/Local/boiii/data"
 	[ -d "$b" ] && ssh "$H" "mkdir -p '.local/share/partydeck/profiles/$p/windata/AppData/Local/boiii' '.local/share/partydeck/profiles/$p/gamesaves/CoD BO3 Zombies/boiii_players'" &&
 		rsync -a --delete "$b" "$H:.local/share/partydeck/profiles/$p/windata/AppData/Local/boiii/"
 	b="$PD/profiles/$p/gamesaves/CoD BO3 Zombies/boiii_players"
 	[ -f "$b/properties.json" ] && rsync -a "$b/properties.json" "$H:.local/share/partydeck/profiles/$p/gamesaves/CoD BO3 Zombies/boiii_players/"
+	# graphics light enough for several at once (partydeck/bo3/install.py)
+	[ -f "$b/config.ini" ] && rsync -a "$b/config.ini" "$H:.local/share/partydeck/profiles/$p/gamesaves/CoD BO3 Zombies/boiii_players/"
 	# LAN list = the local instances' ports (EZZ gives each the first free one from 27017), so joining another
 	# instance is Server Browser > LAN on the controller
 	[ -f "$b/user/lan_servers.txt" ] && ssh "$H" "mkdir -p '.local/share/partydeck/profiles/$p/gamesaves/CoD BO3 Zombies/boiii_players/user'" &&

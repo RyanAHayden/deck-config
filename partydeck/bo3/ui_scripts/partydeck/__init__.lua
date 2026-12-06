@@ -4,8 +4,58 @@
 --   only 5 rows: adds a SETTINGS popup (BO3's own options widget) for the pause list's SETTINGS entry, and grows
 --   the map's list to fit every entry.
 -- * Game over (with custom_scripts/zm/partydeck_endgame.gsc): RESTART or CHANGE MAP / MENU for the host.
+-- * Menu music only from player 1; SETTINGS in the pause list even when a map brings its own list (zm_cck).
 -- Everything is pcall'd: on any error the map's menu is left as it was.
 if not Engine.IsInGame() then
+  -- Menu music only from player 1 (instance 0: handler.json gives each instance net_port 27020 + its number; a
+  -- dvar of our own set on the command line doesn't survive). The music volume is a profile setting, readable once
+  -- a player has signed in: the others' is set to 0 at the lobby, and their own value kept in
+  -- partydeck_music.txt (game dir, so per profile) for when that profile is player 1 again.
+  pcall(function()
+    local player1 = Engine.DvarInt(nil, "net_port") == 27020
+    local newMenu = CoD.Menu.NewForUIEditor
+    local done = false
+    CoD.Menu.NewForUIEditor = function(name, ...)
+      local menu = newMenu(name, ...)
+      -- a flag, not unhooking: the RESTART relaunch below wraps this and puts it back
+      if done then
+        return menu
+      end
+      local ok, err = pcall(function()
+        local c = Engine.GetPrimaryController()
+        -- the Lobby menu comes after sign-in: before it the profile's own values aren't read yet
+        if name ~= "Lobby" then
+          return
+        end
+        -- GetProfileVarFloat gives nil, GetProfileVarInt the float's bits
+        local bits = Engine.GetProfileVarInt(c, "snd_menu_music")
+        local vol = bits == 0 and 0 or (1 + bits % 2 ^ 23 / 2 ^ 23) * 2 ^ (math.floor(bits / 2 ^ 23) % 256 - 127)
+        done = true
+        local f = io.open("partydeck_music.txt", "r")
+        local saved = f and tonumber(f:read("*l"))
+        if f then f:close() end
+        if player1 and saved then
+          Engine.SetProfileVar(c, "snd_menu_music", saved)
+          io.open("partydeck_music.txt", "w"):close() -- emptied: os.remove doesn't exist here
+        elseif not player1 and vol > 0 then
+          f = io.open("partydeck_music.txt", "w")
+          f:write(tostring(vol), "\n")
+          f:close()
+          Engine.SetProfileVar(c, "snd_menu_music", 0)
+        end
+        Engine.CommitProfileChanges(c)
+        local l = io.open("Z:\\dev\\shm\\partydeck-bo3-settings.log", "a")
+        l:write("music ", tostring(Engine.DvarInt(nil, "net_port")), " ", tostring(player1), " ", tostring(vol), " -> ", tostring(Engine.GetProfileVarInt(c, "snd_menu_music")), " at ", tostring(name), "\n")
+        l:close()
+      end)
+      if not ok then
+        local l = io.open("Z:\\dev\\shm\\partydeck-bo3-settings.log", "a")
+        l:write("music error ", tostring(err), "\n")
+        l:close()
+      end
+      return menu
+    end
+  end)
   -- the game-over menu's RESTART went back to the lobby (an in-game restart or map change loses these scripts):
   -- start the same game again
   pcall(function()
@@ -115,9 +165,43 @@ local function fitLists(element, depth)
   end
 end
 
+-- SETTINGS second in the pause list, whichever data source fills it: a map can bring its own (zm_cck does), and
+-- that one has no SETTINGS (party/datasources_start_menu_game_options.lua only adds it to EZZ's)
+local function addSettings(ds)
+  if not ds or ds.partydeckSettings or type(ds.prepare) ~= "function" then
+    return
+  end
+  local prepare = ds.prepare
+  ds.prepare = function(controller, list, filter)
+    prepare(controller, list, filter)
+    local items = list.customDataSourceHelper and list[list.customDataSourceHelper]
+    if not items then
+      log("settings: no items")
+      return
+    end
+    for _, item in ipairs(items) do
+      local m = Engine.GetModel(item.model, "displayText")
+      if m and Engine.GetModelValue(m) == "SETTINGS" then
+        return
+      end
+    end
+    local root = Engine.CreateModel(Engine.GetModelForController(controller), list.customDataSourceHelper)
+    local model = Engine.CreateModel(root, "partydeckSettings")
+    Engine.SetModelValue(Engine.CreateModel(model, "displayText"), "SETTINGS")
+    Engine.SetModelValue(Engine.CreateModel(model, "action"), function(self, element, c)
+      OpenPopup(self, "PartyDeckSettingsMenu", c)
+    end)
+    table.insert(items, math.min(2, #items + 1), { model = model })
+    BoiiiStartMenuOptionCount = #items
+    log("settings added", #items)
+  end
+  ds.partydeckSettings = true
+end
+
 pcall(function()
   local createStartMenu = LUI.createMenu.StartMenu_Main
   LUI.createMenu.StartMenu_Main = function(controller, ...)
+    pcall(addSettings, DataSources.StartMenuGameOptions)
     local menu = createStartMenu(controller, ...)
     local ok, err = pcall(fitLists, menu, 0)
     if not ok then

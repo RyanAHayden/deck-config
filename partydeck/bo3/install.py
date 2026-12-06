@@ -8,6 +8,10 @@
   ui_scripts/partydeck (in-game: host port for JOIN LOCAL PARTY, pause-menu SETTINGS, pause list fit, the
   game-over menu), frontend_menus: JOIN LOCAL PARTY in the Zombies menu, party: SETTINGS second in the pause list,
   custom_scripts/zm/partydeck_endgame.gsc: the game-over screen stays until the host picks RESTART or CHANGE MAP.
+- every profile's graphics (boiii_players/config.ini) set light enough for 2-4 copies at once: 60 fps cap, low
+  textures/meshes/shadows, no SSAO/volumetrics, and a small video memory share each. Borderless fullscreen, so each
+  renders at its own split's size. Re-applied on every run: changes made in game last until then.
+- every profile's LAN list (Server Browser > LAN): the instances' ports, 27020 + instance number (handler.json)
 Safe to run again."""
 import json, re, shutil
 from pathlib import Path
@@ -17,7 +21,8 @@ PD = Path.home() / ".local/share/partydeck"
 
 JOIN = r'''-- PartyDeck: "JOIN LOCAL PARTY" in the Zombies menu (from Blahkaey's original BO3 handler). Joins whichever local
 -- instance is hosting a game: the host publishes its port in /dev/shm (ui_scripts/partydeck), which bwrap shares
--- between instances. Fallback: 27017, or 27018 when that is our own port.
+-- between instances. Ports are 27020 + instance number (handler.json's net_port: the one EZZ saves in config.cfg is
+-- stale). Fallback: player 1's 27020, or 27021 when that is our own.
 local hostPortFile = "Z:\\dev\\shm\\partydeck-bo3-host"
 CoD.LobbyButtons.ZM_CONNECT_LAN = {
   stringRef = "JOIN LOCAL PARTY",
@@ -30,7 +35,7 @@ CoD.LobbyButtons.ZM_CONNECT_LAN = {
       f:close()
     end
     if not port or port == own then
-      port = own == 27017 and 27018 or 27017
+      port = own == 27020 and 27021 or 27020
     end
     Engine.Exec(nil, "connect 127.0.0.1:" .. port)
   end,
@@ -42,7 +47,7 @@ pcall(function()
   local f = io.open(hostPortFile, "r")
   local cur = f and f:read("*l")
   if f then f:close() end
-  if cur and cur:gsub("%s", "") == own then os.remove(hostPortFile) end
+  if cur and cur:gsub("%s", "") == own then io.open(hostPortFile, "w"):close() end -- emptied: no os.remove
 end)
 
 local addCustomButtons = function(controller, menuId, buttonTable, isLeader)'''
@@ -86,6 +91,23 @@ new["path_gameroot"] = old["path_gameroot"]
 (h / "handler.json").write_text(json.dumps(new, indent=2) + "\n")
 (h / "overlay/video").mkdir(parents=True, exist_ok=True)
 (h / "overlay/video/.wh.bo3_global_logo_logosequence.mkv").touch()
+
+PERF = {
+    "MaxFPS": "60", "SmoothFramerate": "0", "FullScreenMode": "2", "ResolutionPercent": "100", "Vsync": "0",
+    "VideoMemory": "0.75", "StreamMinResident": "1", "MeshQuality": "2", "TextureFilter": "0", "TextureQuality": "3",
+    "TextureQualityFX": "4", "TextureQualityProbes": "3", "TextureQualityBakedSunShadows": "2",
+    "DisableDynamicLightShadows": "1", "SpotShadowTextureSize": "512", "OmniShadowTextureSize": "128",
+    "ShadowFiltering": "0", "ActorShadows": "0", "VolumetricLightingEnabled": "0", "OIT": "0",
+    "SSAOTechnique": "Disabled", "AATechnique": "FXAA", "MotionBlur": "Off", "SubsurfaceScattering": "0",
+}
+for ini in sorted(PD.glob("profiles/*/gamesaves/CoD BO3 Zombies/boiii_players/config.ini")):
+    s = ini.read_text()
+    for k, v in PERF.items():
+        s = re.sub(rf'^{k} = "[^"]*"', f'{k} = "{v}"', s, flags=re.M)
+    ini.write_text(s)
+    lan = ini.parent / "user/lan_servers.txt"
+    lan.parent.mkdir(exist_ok=True)
+    lan.write_text("".join(f"127.0.0.1:{27020 + i}\n" for i in range(4)))
 
 for ui in sorted(PD.glob("profiles/*/windata/AppData/Local/boiii/data/ui_scripts")):
     patch_frontend(ui / "frontend_menus/__init__.lua")
