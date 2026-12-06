@@ -6,6 +6,10 @@ cd "$(dirname "$0")"
 H=${DECK:-deck}
 PD=~/.local/share/partydeck
 
+# BO3: this machine's handler and profiles first get the deck-config BO3 mods (JOIN LOCAL PARTY, pause SETTINGS,
+# no launch intro); the copies below carry them to the deck
+python3 partydeck/bo3/install.py
+
 ssh "$H" 'mkdir -p ~/.local/bin ~/Applications ~/.local/share/partydeck/handlers /tmp/pd'
 scp -q partydeck/partydeck-launch "$H":.local/bin/
 scp -q partydeck/fix_handlers.py tools/add_shortcut.py "$H":/tmp/pd/

@@ -1,0 +1,17 @@
+{
+  "name": "BO3",
+  "author": "Blahkaey",
+  "version": "1.0",
+  "info": "To play zombies one player needs to start a private game. The other players can now join by clicking the \"Join Party Session\" button in the zombies menu. Then wait till the other players join. There is currently no UI feedback to show that there players are joining",
+  "spec_ver": 3,
+  "path_gameroot": "/home/ryha/.local/share/Steam/steamapps/common/Call of Duty Black Ops III",
+  "runtime": "",
+  "exec": "boiii.exe",
+  "args": "-launch -noupdate -unsafe-lua +lobby_min_players $INSTANCECOUNT +name $PROFILE +set boiii_skipIntro 1 +set boiii_skipForestCinematic 1",
+  "env": "PROTON_SPOOF_STEAMINPUT_VIDPID=1 EnableConfiguratorSupport=0",
+  "sdl2_override": "No",
+  "pause_between_starts": null,
+  "use_goldberg": false,
+  "steam_appid": 311210,
+  "game_null_paths": []
+}
