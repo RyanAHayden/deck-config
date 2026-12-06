@@ -46,4 +46,20 @@ if [ -f "$f" ]; then
 		-e "s/\"pad_filter_type\": \"[A-Za-z]*\"/\"pad_filter_type\": \"OnlySteamInput\"/" "$f"
 fi
 
-exec "$app" "$@"
+[[ " $* " == *" --kwin "* ]] || exec "$app" "$@"
+# The nested KWin (--exit-with-session) can outlive PartyDeck: Steam then still shows it running and the screen
+# stays black ("closing PartyDeck froze"). Once PartyDeck's own process has come and gone, end its KWin.
+"$app" "$@" &
+app_pid=$!
+# Steam's "Exit game" signals this script, not PartyDeck: pass it on.
+trap 'kill $app_pid 2>/dev/null; pkill -f "kwin_wayland .*--exit-with-session.*partydeck"; exit 0' TERM INT HUP
+for _ in $(seq 120); do pgrep -x partydeck >/dev/null && break; sleep 1; done
+# Meanwhile keep deleting BO3's crash markers: an instance stopped from PartyDeck leaves one, and the next start
+# would ask for safe mode. BO3 reads it only at startup, so deleting it while a game runs is harmless.
+while pgrep -x partydeck >/dev/null; do
+	find ~/.local/share/partydeck/profiles/ -path "*/gamesaves/BO3/BlackOps3.start" -delete 2>/dev/null
+	sleep 2
+done
+sleep 3
+pkill -f 'kwin_wayland .*--exit-with-session.*partydeck'
+wait

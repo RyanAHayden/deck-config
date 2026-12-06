@@ -1,5 +1,5 @@
 #!/bin/bash
-# Set up PartyDeck on the deck: launcher (installs/updates PartyDeck), the desktop's CoD handlers (Plutonium BO2 ZM/MP, BO1, WaW; BO3 boiii)
+# Set up PartyDeck on the deck: launcher (installs/updates PartyDeck), the desktop's CoD handlers (Plutonium BO2 ZM/MP, BO1, WaW; BO3 EZZ boiii)
 # repointed at the deck's game library, and a "PartyDeck" Steam shortcut (restarts Steam). Safe to rerun.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -10,8 +10,6 @@ ssh "$H" 'mkdir -p ~/.local/bin ~/Applications ~/.local/share/partydeck/handlers
 scp -q partydeck/partydeck-launch "$H":.local/bin/
 scp -q partydeck/fix_handlers.py tools/add_shortcut.py "$H":/tmp/pd/
 scp -qr partydeck/grid "$H":/tmp/pd/  # art, named by suffix after the appid
-# BO3 runs the game dir's boiii.exe (BO3 handler); the deck's install has none, so bring the desktop's
-scp -q ~/.local/share/Steam/steamapps/common/"Call of Duty Black Ops III"/boiii.exe "$H":/tmp/pd/
 
 # PartyDeck itself: the launcher installs/updates the SteamOS build from RyanAHayden/partydeck-patched
 ssh "$H" '~/.local/bin/partydeck-launch --update'
@@ -34,6 +32,17 @@ for p in "$PD"/profiles/*/; do
 		[ -d "$PD/profiles/$p/gamesaves/$h" ] && rsync -a --ignore-existing --exclude 'console*.log' --exclude 'games_*.log' \
 			"$PD/profiles/$p/gamesaves/$h" "$H:.local/share/partydeck/profiles/$p/gamesaves/"
 	done
+	# BO3 (EZZ boiii, in the handler's overlay so Steam's own BO3 stays stock): its data, and the launcher settings
+	# (skip intros) that the --ignore-existing copy above wouldn't update
+	b="$PD/profiles/$p/windata/AppData/Local/boiii/data"
+	[ -d "$b" ] && ssh "$H" "mkdir -p '.local/share/partydeck/profiles/$p/windata/AppData/Local/boiii' '.local/share/partydeck/profiles/$p/gamesaves/BO3/boiii_players'" &&
+		rsync -a --delete "$b" "$H:.local/share/partydeck/profiles/$p/windata/AppData/Local/boiii/"
+	b="$PD/profiles/$p/gamesaves/BO3/boiii_players"
+	[ -f "$b/properties.json" ] && rsync -a "$b/properties.json" "$H:.local/share/partydeck/profiles/$p/gamesaves/BO3/boiii_players/"
+	# LAN list = the local instances' ports (EZZ gives each the first free one from 27017), so joining another
+	# instance is Server Browser > LAN on the controller
+	[ -f "$b/user/lan_servers.txt" ] && ssh "$H" "mkdir -p '.local/share/partydeck/profiles/$p/gamesaves/BO3/boiii_players/user'" &&
+		rsync -a "$b/user/lan_servers.txt" "$H:.local/share/partydeck/profiles/$p/gamesaves/BO3/boiii_players/user/"
 done
 
 # game library = the one holding BO2 (SD card)
