@@ -1,5 +1,5 @@
 {
-  "name": "BO3",
+  "name": "CoD BO3 Zombies",
   "author": "Blahkaey",
   "version": "1.0",
   "info": "To play zombies one player needs to start a private game. The other players can now join by clicking the \"Join Party Session\" button in the zombies menu. Then wait till the other players join. There is currently no UI feedback to show that there players are joining",

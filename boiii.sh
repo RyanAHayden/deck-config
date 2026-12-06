@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 H=${DECK:-deck}
-HD=~/.local/share/partydeck/handlers/BO3
+HD=~/.local/share/partydeck/handlers/"CoD BO3 Zombies"
 SRC=~/.local/share/partydeck/prefixes/1/drive_c/"Program Files (x86)"/Steam  # Windows Steam files EZZ checks for
 S=/tmp/boiii-setup
 rm -rf $S && mkdir -p $S/steam

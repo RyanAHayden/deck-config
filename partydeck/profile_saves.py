@@ -11,8 +11,8 @@ import re, shutil, sys
 from pathlib import Path
 
 PD = Path(sys.argv[1] if len(sys.argv) > 1 else Path.home() / ".local/share/partydeck")
-SRC = "CoD BO2 MP Plutonium"  # where the profiles' settings live
-TARGETS = ["CoD BO2 MP Plutonium", "CoD BO2 Zombies Plutonium", "CoD BO1 (Plutonium LAN)", "CoD WaW (Plutonium LAN)"]
+SRC = "CoD BO2 MP"  # where the profiles' settings live
+TARGETS = ["CoD BO2 MP", "CoD BO2 Zombies", "CoD BO1 Zombies", "CoD WaW Zombies"]
 PERSONAL = re.compile(r"^(cg_fov\w*|m_pitch|m_yaw|sensitivity|gpad_\w+|input_\w+|aim_\w+|cg_crosshair\w*|com_maxfps)$")
 SETA = re.compile(r'^seta (\S+) "(.*)"$')
 

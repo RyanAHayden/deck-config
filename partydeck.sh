@@ -22,7 +22,7 @@ scp -qr partydeck/grid "$H":/tmp/pd/  # art, named by suffix after the appid
 # PartyDeck itself: the launcher installs/updates the SteamOS build from RyanAHayden/partydeck-patched
 ssh "$H" '~/.local/bin/partydeck-launch --update'
 
-for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium LAN)" "CoD WaW (Plutonium LAN)" BO3; do
+for h in "CoD BO2 Zombies" "CoD BO2 MP" "CoD BO1 Zombies" "CoD WaW Zombies" "CoD BO3 Zombies"; do
 	rsync -a --delete "$PD/handlers/$h" "$H":.local/share/partydeck/handlers/
 done
 ssh "$H" "test -f ~/.local/share/partydeck/settings.json" || scp -q "$PD/settings.json" "$H":.local/share/partydeck/
@@ -36,22 +36,26 @@ for p in "$PD"/profiles/*/; do
 	ssh "$H" "cd .local/share/partydeck/profiles && mkdir -p '$p/gamesaves' '$p/windata/AppData/Local/Temp' '$p/windata/AppData/LocalLow' \
 		'$p/windata/AppData/Roaming' '$p/windata/Documents' '$p/windata/Saved Games' '$p/windata/Desktop' '$p/home/.local/share' \
 		'$p/home/.config' '$p/steam/settings' && { test -f '$p/steam/settings/configs.user.ini' || printf '[user::general]\\naccount_name=%s' '$p' > '$p/steam/settings/configs.user.ini'; }"
-	for h in "CoD BO2 Zombies Plutonium" "CoD BO2 MP Plutonium" "CoD BO1 (Plutonium LAN)" "CoD WaW (Plutonium LAN)" BO3; do
+	for h in "CoD BO2 Zombies" "CoD BO2 MP" "CoD BO1 Zombies" "CoD WaW Zombies" "CoD BO3 Zombies"; do
 		[ -d "$PD/profiles/$p/gamesaves/$h" ] && rsync -a --ignore-existing --exclude 'console*.log' --exclude 'games_*.log' \
 			"$PD/profiles/$p/gamesaves/$h" "$H:.local/share/partydeck/profiles/$p/gamesaves/"
 	done
 	# BO3 (EZZ boiii, in the handler's overlay so Steam's own BO3 stays stock): its data, and the launcher settings
 	# (skip intros) that the --ignore-existing copy above wouldn't update
 	b="$PD/profiles/$p/windata/AppData/Local/boiii/data"
-	[ -d "$b" ] && ssh "$H" "mkdir -p '.local/share/partydeck/profiles/$p/windata/AppData/Local/boiii' '.local/share/partydeck/profiles/$p/gamesaves/BO3/boiii_players'" &&
+	[ -d "$b" ] && ssh "$H" "mkdir -p '.local/share/partydeck/profiles/$p/windata/AppData/Local/boiii' '.local/share/partydeck/profiles/$p/gamesaves/CoD BO3 Zombies/boiii_players'" &&
 		rsync -a --delete "$b" "$H:.local/share/partydeck/profiles/$p/windata/AppData/Local/boiii/"
-	b="$PD/profiles/$p/gamesaves/BO3/boiii_players"
-	[ -f "$b/properties.json" ] && rsync -a "$b/properties.json" "$H:.local/share/partydeck/profiles/$p/gamesaves/BO3/boiii_players/"
+	b="$PD/profiles/$p/gamesaves/CoD BO3 Zombies/boiii_players"
+	[ -f "$b/properties.json" ] && rsync -a "$b/properties.json" "$H:.local/share/partydeck/profiles/$p/gamesaves/CoD BO3 Zombies/boiii_players/"
 	# LAN list = the local instances' ports (EZZ gives each the first free one from 27017), so joining another
 	# instance is Server Browser > LAN on the controller
-	[ -f "$b/user/lan_servers.txt" ] && ssh "$H" "mkdir -p '.local/share/partydeck/profiles/$p/gamesaves/BO3/boiii_players/user'" &&
-		rsync -a "$b/user/lan_servers.txt" "$H:.local/share/partydeck/profiles/$p/gamesaves/BO3/boiii_players/user/"
+	[ -f "$b/user/lan_servers.txt" ] && ssh "$H" "mkdir -p '.local/share/partydeck/profiles/$p/gamesaves/CoD BO3 Zombies/boiii_players/user'" &&
+		rsync -a "$b/user/lan_servers.txt" "$H:.local/share/partydeck/profiles/$p/gamesaves/CoD BO3 Zombies/boiii_players/user/"
 done
+
+# BO1/BO2 profile main/ dirs made before the handlers had one hide the join defaults (see partydeck/bo2/install.py)
+ssh "$H" 'for m in ~/.local/share/partydeck/profiles/*/gamesaves/{"CoD BO1 Zombies"/Plutonium/storage/t5,"CoD BO2 Zombies"/plutonium/storage/t6,"CoD BO2 MP"/plutonium/storage/t6}/main; do
+  [ -d "$m" ] && { setfattr -x user.fuseoverlayfs.opaque "$m" 2>/dev/null; rm -f "$m/.wh..wh..opq"; }; done; true'
 
 # game library = the one holding BO2 (SD card)
 ssh "$H" 'lib=$(dirname "$(dirname "$(dirname "$(ls -d /run/media/deck/*/steamapps/common/"Call of Duty Black Ops II" ~/.local/share/Steam/steamapps/common/"Call of Duty Black Ops II" 2>/dev/null | head -1)")")")

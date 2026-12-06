@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install the BO3 (EZZ boiii) PartyDeck setup on this machine; deck-config partydeck.sh then copies it to the deck.
 
-- handler.json -> handlers/BO3 (keeps this machine's path_gameroot)
+- handler.json -> handlers/CoD BO3 Zombies (keeps this machine's path_gameroot)
 - the launch intro hidden in the handler overlay (fuse-overlayfs whiteout): the title screen waits for the video
   to end, ~15 s after the menus are loaded; Steam's own install keeps it
 - every profile's EZZ data (windata/AppData/Local/boiii/data/ui_scripts):
@@ -79,7 +79,7 @@ def patch_party(f):
     f.write_text(s)
 
 
-h = PD / "handlers/BO3"
+h = PD / "handlers/CoD BO3 Zombies"
 new = json.loads((HERE / "handler.json").read_text())
 old = json.loads((h / "handler.json").read_text())
 new["path_gameroot"] = old["path_gameroot"]
