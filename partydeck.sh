@@ -11,7 +11,9 @@ PD=~/.local/share/partydeck
 python3 partydeck/bo3/install.py
 
 ssh "$H" 'mkdir -p ~/.local/bin ~/Applications ~/.local/share/partydeck/handlers /tmp/pd'
-scp -q partydeck/partydeck-launch "$H":.local/bin/
+# New file renamed over the old: a running launcher (bash reads its script as it goes) keeps the old one
+scp -q partydeck/partydeck-launch "$H":.local/bin/partydeck-launch.new
+ssh "$H" 'chmod +x ~/.local/bin/partydeck-launch.new && mv ~/.local/bin/partydeck-launch.new ~/.local/bin/partydeck-launch'
 scp -q partydeck/fix_handlers.py tools/add_shortcut.py "$H":/tmp/pd/
 scp -qr partydeck/grid "$H":/tmp/pd/  # art, named by suffix after the appid
 
