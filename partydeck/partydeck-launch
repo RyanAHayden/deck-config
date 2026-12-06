@@ -2,7 +2,7 @@
 # Launch PartyDeck, first updating it to the newest build from github.com/RyanAHayden/partydeck-patched (official
 # releases with a few fixes, built there by GitHub Actions; see its README). The Deck runs the SteamOS
 # build (~/Applications/partydeck/), everything else the AppImage. --update: install/update only, don't launch.
-# Same script on the desktop (~/dotfiles/bin) and the Steam Deck (deck-config partydeck/): keep them identical.
+# Same script on the desktop (github.com/RyanAHayden/steam bin/) and the Steam Deck (deck-config partydeck/): keep them identical.
 valve=; [ "$(cat /sys/class/dmi/id/board_vendor 2>/dev/null)" = Valve ] && valve=1
 if [ "$valve" ]; then kind=SteamOS-x86_64.tar.gz app=~/Applications/partydeck/partydeck
 else kind=anylinux-x86_64.AppImage app=~/Applications/partydeck.AppImage; fi
