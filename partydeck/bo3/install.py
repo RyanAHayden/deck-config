@@ -8,7 +8,7 @@
   ui_scripts/partydeck (in-game: host port for JOIN LOCAL PARTY, pause-menu SETTINGS, pause list fit, the
   game-over menu), frontend_menus: JOIN LOCAL PARTY in the Zombies menu, party: SETTINGS second in the pause list,
   custom_scripts/zm/partydeck_endgame.gsc: the game-over screen stays until the host picks RESTART or CHANGE MAP.
-- every profile's graphics (boiii_players/config.ini) set light enough for 2-4 copies at once (the 60 fps cap is handler.json's +set com_maxfps: user/config.cfg's com_maxfps beats MaxFPS here; Vsync only counts in exclusive fullscreen), low
+- every profile's graphics (boiii_players/config.ini) set light enough for 2-4 copies at once (the 60 fps cap is also set in user/config.cfg, whose com_maxfps beats MaxFPS; Vsync only counts in exclusive fullscreen), low
   textures/meshes/shadows, no SSAO/volumetrics, and a small video memory share each. Borderless fullscreen, so each
   renders at its own split's size. Re-applied on every run: changes made in game last until then.
 - every profile's LAN list (Server Browser > LAN): the instances' ports, 27020 + instance number (handler.json)
@@ -105,6 +105,10 @@ for ini in sorted(PD.glob("profiles/*/gamesaves/CoD BO3 Zombies/boiii_players/co
     for k, v in PERF.items():
         s = re.sub(rf'^{k} = "[^"]*"', f'{k} = "{v}"', s, flags=re.M)
     ini.write_text(s)
+    # the frame cap that counts: EZZ's saved com_maxfps beats MaxFPS above and a +set com_maxfps on the command line
+    cfg = ini.parent / "user/config.cfg"
+    if cfg.exists():
+        cfg.write_text(re.sub(r'^set com_maxfps "[^"]*"', 'set com_maxfps "60"', cfg.read_text(), flags=re.M))
     lan = ini.parent / "user/lan_servers.txt"
     lan.parent.mkdir(exist_ok=True)
     lan.write_text("".join(f"127.0.0.1:{27020 + i}\n" for i in range(4)))
