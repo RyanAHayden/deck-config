@@ -131,8 +131,38 @@ if not Engine.IsInGame() then
       if name == "Lobby" and menu and not menu.partydeckAutoJoin then
         menu.partydeckAutoJoin = true
         local quiet = 0
+        local beat, seen, changed = 0, {}, {}
         pcall(function()
           menu:addElement(LUI.UITimer.newElementTimer(2000, false, function()
+            -- MIN PLAYERS: every instance in the menus bumps its heartbeat file; ones that changed since the last tick are
+            -- running, and their count goes to partydeck_minplayers for the host's game (custom_scripts' partydeck_minplayers.gsc)
+            pcall(function()
+              beat = beat + 1
+              local w = io.open("Z:\\dev\\shm\\partydeck-bo3-alive-" .. own, "w")
+              if w then
+                w:write(tostring(beat))
+                w:close()
+              end
+              local alive = 0
+              for p = 27020, 27023 do
+                local r = io.open("Z:\\dev\\shm\\partydeck-bo3-alive-" .. p, "r")
+                local v = r and r:read("*l")
+                if r then
+                  r:close()
+                end
+                if v and v ~= seen[p] then
+                  changed[p] = beat
+                end
+                seen[p] = v
+                -- changed within the last 3 ticks: the timers of different instances don't line up
+                if changed[p] and beat - changed[p] <= 2 then
+                  alive = alive + 1
+                end
+              end
+              if alive > 0 then
+                Engine.Exec(nil, "set partydeck_minplayers " .. alive)
+              end
+            end)
             if quiet > 0 then
               quiet = quiet - 1
               return
