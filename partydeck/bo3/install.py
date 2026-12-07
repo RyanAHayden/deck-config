@@ -8,7 +8,7 @@
   ui_scripts/partydeck (in-game: host port for JOIN LOCAL PARTY, pause-menu SETTINGS, pause list fit, the
   game-over menu), frontend_menus: JOIN LOCAL PARTY in the Zombies menu, party: SETTINGS second in the pause list,
   custom_scripts/zm/partydeck_endgame.gsc: the game-over screen stays until the host picks RESTART or CHANGE MAP.
-- every profile's graphics (boiii_players/config.ini) set light enough for 2-4 copies at once: 60 fps cap and Vsync, low
+- every profile's graphics (boiii_players/config.ini) set light enough for 2-4 copies at once (the 60 fps cap is handler.json's +set com_maxfps: user/config.cfg's com_maxfps beats MaxFPS here; Vsync only counts in exclusive fullscreen), low
   textures/meshes/shadows, no SSAO/volumetrics, and a small video memory share each. Borderless fullscreen, so each
   renders at its own split's size. Re-applied on every run: changes made in game last until then.
 - every profile's LAN list (Server Browser > LAN): the instances' ports, 27020 + instance number (handler.json)
