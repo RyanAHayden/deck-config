@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """BO2 and BO1 (Plutonium LAN) joining for this machine's PartyDeck handlers; partydeck.sh then copies them to the deck.
 
-BO2 can't join another instance from its menus (its LAN server browser crashes), so partydeck-launch makes the other
-instances connect when one starts a match: each instance runs partydeck_join.cfg, which execs partydeck_connect.cfg
-twice a second, and the launcher writes the connect into that instance's players/ copy for a moment. It finds the
-match starting, and the host's port, in the console log (+set logfile 2). BO1 has the same problem (its join is a
-console "connect") and gets the same cfgs; the BO2-only MIN PLAYERS cfg is a no-op there. Idempotent.
+BO2 can't join another instance from its menus (its LAN server browser crashes), and BO1's join is a console
+"connect", so the handlers make the other instances connect when one starts a match. The handler runs partydeck.bat,
+which starts partydeck-autojoin.sh on the Linux side (Wine's start.exe /unix) beside the game: it finds a match
+starting, and the host's port, in the other instances' console logs (+set logfile 2), and writes the connect into this
+instance's players/partydeck_connect.cfg for a moment; partydeck_join.cfg execs that twice a second. All in the
+handler, so the published .pd2s need nothing else. The BO2-only MIN PLAYERS cfg is a no-op in BO1. Idempotent.
 """
 import contextlib, glob, json, os, shutil
 
@@ -30,11 +31,17 @@ for h, st in (("CoD BO2 Zombies", "plutonium/storage/t6"), ("CoD BO2 MP", "pluto
             os.removexattr(m, "user.fuseoverlayfs.opaque")
         with contextlib.suppress(FileNotFoundError):
             os.remove(os.path.join(m, ".wh..wh..opq"))
+    pdir = st.split("/")[0]  # Plutonium (BO1) / plutonium (BO2)
+    for name in ("partydeck.bat", "partydeck-autojoin.sh"):
+        shutil.copy(os.path.join(here, name), os.path.join(handlers, h, "overlay", pdir, name))
     p = os.path.join(handlers, h, "handler.json")
     d = json.load(open(p))
+    d["exec"] = pdir + "/partydeck.bat"
     args = d["args"].split()
     if "logfile" not in args:
         args[args.index("-lan") + 1:args.index("-lan") + 1] = ["+set", "logfile", "2"]
+    if "plutonium_branding" not in args:  # the "Plutonium T6" watermark in the corner
+        args[args.index("-lan") + 1:args.index("-lan") + 1] = ["+set", "plutonium_branding", "0"]
     if "partydeck_join.cfg" not in args:
         args += ["+exec", "partydeck_join.cfg"]
     d["args"] = " ".join(args)
