@@ -8,7 +8,7 @@
   ui_scripts/partydeck (in-game: host port for JOIN LOCAL PARTY, pause-menu SETTINGS, pause list fit, the
   game-over menu), frontend_menus: JOIN LOCAL PARTY in the Zombies menu, party: SETTINGS second in the pause list,
   custom_scripts/zm/partydeck_endgame.gsc: the game-over screen stays until the host picks RESTART or CHANGE MAP.
-- every profile's graphics (boiii_players/config.ini) set light enough for 2-4 copies at once (the 60 fps cap is also set in user/config.cfg, whose com_maxfps beats MaxFPS; Vsync only counts in exclusive fullscreen), low
+- every profile's graphics (boiii_players/config.ini) set light enough for 2-4 copies at once (the 60 fps cap is also set in user/config.cfg, whose com_maxfps beats MaxFPS; Vsync off: on the 240 Hz screen it held the copies at 40 fps), low
   textures/meshes/shadows, no SSAO/volumetrics, and a small video memory share each. Borderless fullscreen, so each
   renders at its own split's size. Re-applied on every run: changes made in game last until then.
 - every profile's LAN list (Server Browser > LAN): the instances' ports, 27020 + instance number (handler.json)
@@ -93,7 +93,7 @@ new["path_gameroot"] = old["path_gameroot"]
 (h / "overlay/video/.wh.bo3_global_logo_logosequence.mkv").touch()
 
 PERF = {
-    "MaxFPS": "60", "SmoothFramerate": "0", "FullScreenMode": "2", "ResolutionPercent": "100", "Vsync": "1",
+    "MaxFPS": "60", "SmoothFramerate": "0", "FullScreenMode": "2", "ResolutionPercent": "100", "Vsync": "0",
     "VideoMemory": "0.75", "StreamMinResident": "1", "MeshQuality": "2", "TextureFilter": "0", "TextureQuality": "3",
     "TextureQualityFX": "4", "TextureQualityProbes": "3", "TextureQualityBakedSunShadows": "2",
     "DisableDynamicLightShadows": "1", "SpotShadowTextureSize": "512", "OmniShadowTextureSize": "128",
