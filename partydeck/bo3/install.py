@@ -7,7 +7,7 @@
 - every profile's EZZ data (windata/AppData/Local/boiii/data/ui_scripts):
   ui_scripts/partydeck (in-game: host port for JOIN LOCAL PARTY, pause-menu SETTINGS, pause list fit, the
   game-over menu), frontend_menus: JOIN LOCAL PARTY in the Zombies menu, party: SETTINGS second in the pause list,
-  custom_scripts/zm/partydeck_endgame.gsc: the game-over screen stays until the host picks RESTART or CHANGE MAP.
+  custom_scripts/zm/partydeck_endgame.gsc: the game-over screen stays until the host picks RESTART or MAIN MENU.
 - every profile's graphics (boiii_players/config.ini) set light enough for 2-4 copies at once (the 120 fps cap is also set in user/config.cfg, whose com_maxfps beats MaxFPS; Vsync off: on the 240 Hz screen it held the copies at 40 fps), low
   meshes, medium textures and shadows, FXAA off, no SSAO/volumetrics, and a small video memory share each. Borderless fullscreen, so each
   renders at its own split's size. Re-applied on every run: changes made in game last until then.

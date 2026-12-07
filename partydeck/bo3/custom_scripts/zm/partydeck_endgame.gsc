@@ -1,6 +1,6 @@
 // PartyDeck (deck-config partydeck/bo3): stay on the GAME OVER screen instead of leaving after
 // zombie_intermission_time (15 s). Player input is dead there (pause menu too): partydeck_game_over makes
-// ui_scripts/partydeck open RESTART / CHANGE MAP on the host; its choice comes back the same way.
+// ui_scripts/partydeck open RESTART / MAIN MENU on the host; its choice comes back the same way.
 #namespace partydeck_endgame;
 
 // autoexec: callback::on_start_gametype doesn't run in Zombies
@@ -19,7 +19,7 @@ function autoexec hold_game_over()
 	while (GetDvarInt("partydeck_game_over") == 4)
 		wait 0.1;
 	// 3 = RESTART: the same map again, everyone still in (the ui_scripts don't survive it, so the next GAME OVER
-	// leaves after 15 s); 2 = CHANGE MAP / MENU
+	// leaves after 15 s); 2 = MAIN MENU
 	if (GetDvarInt("partydeck_game_over") == 3)
 	{
 		SetDvar("partydeck_game_over", 0);

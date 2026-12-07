@@ -3,7 +3,7 @@
 -- * Some workshop maps (Lost Souls) replace the pause menu with a single list that has no Settings and shows
 --   only 5 rows: adds a SETTINGS popup (BO3's own options widget) for the pause list's SETTINGS entry, and grows
 --   the map's list to fit every entry.
--- * Game over (with custom_scripts/zm/partydeck_endgame.gsc): RESTART or CHANGE MAP / MENU for the host.
+-- * Game over (with custom_scripts/zm/partydeck_endgame.gsc): RESTART or MAIN MENU for the host.
 -- * The others auto-join a local instance's game from the menus.
 -- * Menu music only from player 1; SETTINGS in the pause list even when a map brings its own list (zm_cck).
 -- Everything is pcall'd: on any error the map's menu is left as it was.
@@ -310,7 +310,7 @@ end
 DataSources.PartyDeckEndGame = ListHelper_SetupDataSource("PartyDeckEndGame", function(controller)
   return {
     { models = { displayText = "RESTART", action = toLobby(1) } },
-    { models = { displayText = "CHANGE MAP / MENU", action = toLobby(0) } },
+    { models = { displayText = "MAIN MENU", action = toLobby(0) } },
   }
 end)
 
