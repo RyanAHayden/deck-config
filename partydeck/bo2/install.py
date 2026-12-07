@@ -42,6 +42,13 @@ for h, st in (("CoD BO2 Zombies", "plutonium/storage/t6"), ("CoD BO2 MP", "pluto
         args[args.index("-lan") + 1:args.index("-lan") + 1] = ["+set", "logfile", "2"]
     if "plutonium_branding" not in args:  # the "Plutonium T6" watermark in the corner
         args[args.index("-lan") + 1:args.index("-lan") + 1] = ["+set", "plutonium_branding", "0"]
+    # 120 fps cap and no vsync: on the 240 Hz desktop vsync held games at 40 fps (BO3); the Deck's gamescope caps at its own rate
+    for k, v in (("com_maxfps", "120"), ("r_vsync", "0")):
+        i = next((i for i, a in enumerate(args) if a in (k, "+" + k)), None)
+        if i is None:
+            args[args.index("-lan") + 1:args.index("-lan") + 1] = ["+set", k, v]
+        else:
+            args[i + 1] = v
     if "partydeck_join.cfg" not in args:
         args += ["+exec", "partydeck_join.cfg"]
     d["args"] = " ".join(args)
