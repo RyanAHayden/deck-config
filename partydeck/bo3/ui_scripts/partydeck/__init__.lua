@@ -299,12 +299,27 @@ local function addSettings(ds)
       end
     end
     local root = Engine.CreateModel(Engine.GetModelForController(controller), list.customDataSourceHelper)
-    local model = Engine.CreateModel(root, "partydeckSettings")
-    Engine.SetModelValue(Engine.CreateModel(model, "displayText"), "SETTINGS")
-    Engine.SetModelValue(Engine.CreateModel(model, "action"), function(self, element, c)
-      OpenPopup(self, "PartyDeckSettingsMenu", c)
-    end)
-    table.insert(items, math.min(2, #items + 1), { model = model })
+    local function add(id, text, popup, at)
+      local model = Engine.CreateModel(root, id)
+      Engine.SetModelValue(Engine.CreateModel(model, "displayText"), text)
+      Engine.SetModelValue(Engine.CreateModel(model, "action"), function(self, element, c)
+        OpenPopup(self, popup, c)
+      end)
+      table.insert(items, at or (#items + 1), { model = model })
+    end
+    add("partydeckSettings", "SETTINGS", "PartyDeckSettingsMenu", math.min(2, #items + 1))
+    -- the host extras EZZ's own pause list has (party/datasources_start_menu_game_options.lua), before END GAME
+    if Engine.IsLobbyHost(Enum.LobbyType.LOBBY_TYPE_GAME) then
+      local at = math.max(1, #items)
+      for _, e in ipairs({ { "partydeckChangeMap", "^3CHANGE MAP", "BoiiiChangeMapMenu" },
+        { "partydeckKick", "^3KICK PLAYERS", "BoiiiKickPlayersMenu" },
+        { "partydeckTweaks", "^3GAME TWEAKS", "BoiiiGameTweaksMenu" } }) do
+        if LUI.createMenu[e[3]] then
+          add(e[1], e[2], e[3], at)
+          at = at + 1
+        end
+      end
+    end
     BoiiiStartMenuOptionCount = #items
     log("settings added", #items)
   end
