@@ -7,7 +7,7 @@
   "path_gameroot": "/home/ryha/.local/share/Steam/steamapps/common/Call of Duty Black Ops III",
   "runtime": "",
   "exec": "boiii.exe",
-  "args": "-launch -noupdate -unsafe-lua +set fs_game usermaps +name $PROFILE +set boiii_skipIntro 1 +set boiii_skipForestCinematic 1 +set net_port 2702$INSTANCENUM",
+  "args": "-launch -noupdate -nobranding -unsafe-lua +set fs_game usermaps +name $PROFILE +set boiii_skipIntro 1 +set boiii_skipForestCinematic 1 +set net_port 2702$INSTANCENUM",
   "env": "PROTON_SPOOF_STEAMINPUT_VIDPID=1 EnableConfiguratorSupport=0",
   "sdl2_override": "No",
   "pause_between_starts": 8,
