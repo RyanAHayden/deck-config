@@ -77,34 +77,32 @@ if not Engine.IsInGame() then
       end
     end
   end)
-  -- Title screen: it waits for a button press. Log the frontend menus (to name it) and send the first menu that isn't
-  -- the Lobby an A press after 2 s.
+  -- Title screen (menu "Main"): it waits for a button press, and a synthetic gamepad_button event doesn't count. Catch the
+  -- callback it registers for A (or Start) and call it 2 s after it opens.
   pcall(function()
-    local newMenu = CoD.Menu.NewForUIEditor
-    local pressed = false
-    CoD.Menu.NewForUIEditor = function(name, ...)
-      local menu = newMenu(name, ...)
-      pcall(function()
-        local l = io.open("Z:\\dev\\shm\\partydeck-bo3-settings.log", "a")
-        l:write("frontend menu ", tostring(name), "\n")
-        l:close()
-      end)
-      if not pressed and menu and name ~= "Lobby" then
-        pressed = true
-        pcall(function()
-          menu:addElement(LUI.UITimer.newElementTimer(2000, true, function()
-            local ok, err = pcall(function()
-              local c = Engine.GetPrimaryController() or 0
-              menu:processEvent({ name = "gamepad_button", button = "primary", down = true, controller = c })
-              menu:processEvent({ name = "gamepad_button", button = "primary", down = false, controller = c })
-            end)
-            local l = io.open("Z:\\dev\\shm\\partydeck-bo3-settings.log", "a")
-            l:write("title A press on ", tostring(name), " ", tostring(ok), " ", tostring(err), "\n")
-            l:close()
-          end))
-        end)
+    local origAdd = CoD.Menu.AddButtonCallbackFunction
+    if type(origAdd) ~= "function" then
+      return
+    end
+    CoD.Menu.AddButtonCallbackFunction = function(self, element, controller, button, ...)
+      if self and self.menuName == "Main" and not self.partydeckTitle
+        and (button == Enum.LUIButton.LUI_KEY_XBA_PSCROSS or button == Enum.LUIButton.LUI_KEY_START) then
+        local cb = select(2, ...)
+        if type(cb) == "function" then
+          self.partydeckTitle = true
+          local menu = self
+          pcall(function()
+            menu:addElement(LUI.UITimer.newElementTimer(2000, true, function()
+              local c = Engine.GetPrimaryController() or controller or 0
+              local ok, err = pcall(cb, element, menu, c)
+              local l = io.open("Z:\\dev\\shm\\partydeck-bo3-settings.log", "a")
+              l:write("title press ", tostring(button), " ", tostring(ok), " ", tostring(err), "\n")
+              l:close()
+            end))
+          end)
+        end
       end
-      return menu
+      return origAdd(self, element, controller, button, ...)
     end
   end)
   -- Auto-join: from the menus (the Lobby menu lasts the whole frontend), connect to whichever local instance is hosting
