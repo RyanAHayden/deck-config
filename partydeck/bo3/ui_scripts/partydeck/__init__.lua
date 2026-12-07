@@ -5,7 +5,6 @@
 --   the map's list to fit every entry.
 -- * Game over (with custom_scripts/zm/partydeck_endgame.gsc): RESTART or CHANGE MAP / MENU for the host.
 -- * Menu music only from player 1; SETTINGS in the pause list even when a map brings its own list (zm_cck).
--- * Video settings follow player 1 live (not controls).
 -- Everything is pcall'd: on any error the map's menu is left as it was.
 if not Engine.IsInGame() then
   -- Menu music only from player 1 (instance 0: handler.json gives each instance net_port 27020 + its number; a
@@ -312,76 +311,6 @@ pcall(function()
       menu.partydeckEndGame = true
       pcall(addEndGamePoller, menu)
       log("end game poller on", name)
-    end
-    return menu
-  end
-end)
-
--- Video settings follow player 1, live: player 1 writes its graphics values (config.ini's hardware profile) to /dev/shm
--- every 2 s, the others apply any that differ. Not controls, mouse, sound, window/display mode, the 60 fps cap or each
--- copy's VideoMemory share (install.py sets those for 2-4 copies). The timer rides the menu that lasts: the Lobby in
--- the frontend, the HUD (T7Hud_*) in a match.
-local VIDEO = { "DrawFPS", "SmoothFramerate", "FOV", "CorpseCount", "DisplayGamma", "ResolutionPercent", "MeshQuality",
-  "TextureFilter", "TextureQuality", "TextureQualityFX", "TextureQualityProbes", "TextureQualityBakedSunShadows",
-  "TextureLowDetailResident", "DisableDynamicLightShadows", "DisableDynamicSunShadows", "SpotShadowTextureSize",
-  "OmniShadowTextureSize", "ShadowFiltering", "ActorShadows", "VolumetricLightingEnabled", "OIT", "SSAOTechnique",
-  "AATechnique", "MotionBlur", "MotionBlurQuality", "SubsurfaceScattering" }
-local videoFile = "Z:\\dev\\shm\\partydeck-bo3-video"
-local videoLast
-local function videoSync()
-  if Engine.DvarInt(nil, "net_port") == 27020 then
-    local t = {}
-    for _, k in ipairs(VIDEO) do
-      t[#t + 1] = k .. "=" .. tostring(Engine.GetHardwareProfileValueAsString(k))
-    end
-    local s = table.concat(t, "\n")
-    if s ~= videoLast then
-      local f = io.open(videoFile, "w")
-      if f then
-        f:write(s)
-        f:close()
-        videoLast = s
-      end
-    end
-    return
-  end
-  local f = io.open(videoFile, "r")
-  if not f then
-    return
-  end
-  local s = f:read("*a")
-  f:close()
-  if not s or s == "" or s == videoLast then
-    return
-  end
-  videoLast = s -- before applying: an error is logged once per change, not every 2 s
-  local changed = {}
-  for k, v in s:gmatch("(%w+)=([^\n]*)") do
-    if v ~= "nil" and tostring(Engine.GetHardwareProfileValueAsString(k)) ~= v then
-      Engine.SetHardwareProfileValue(k, tonumber(v) or v)
-      changed[#changed + 1] = k .. "=" .. v
-    end
-  end
-  if #changed > 0 then
-    pcall(Engine.ApplyHardwareProfileSettings)
-    log("video from player 1:", table.concat(changed, " "))
-  end
-end
-
-pcall(function()
-  local newMenu = CoD.Menu.NewForUIEditor
-  CoD.Menu.NewForUIEditor = function(name, ...)
-    local menu = newMenu(name, ...)
-    if type(name) == "string" and (name == "Lobby" or name:match("^T7Hud")) and menu and not menu.partydeckVideo then
-      menu.partydeckVideo = true
-      pcall(function()
-        menu:addElement(LUI.UITimer.newElementTimer(2000, false, function()
-          local ok, err = pcall(videoSync)
-          if not ok then
-            log("video sync error", tostring(err))
-          end
-        end))
-      end)
     end
     return menu
   end
