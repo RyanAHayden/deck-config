@@ -60,6 +60,7 @@ if not Engine.IsInGame() then
   -- the game-over menu's RESTART went back to the lobby (an in-game restart or map change loses these scripts):
   -- start the same game again
   pcall(function()
+    pcall(function() local l = io.open("Z:\\dev\\shm\\partydeck-bo3-settings.log", "a") l:write("relaunch dvar " .. tostring(Engine.DvarInt(nil, "partydeck_relaunch")), "\n") l:close() end)
     if Engine.DvarInt(nil, "partydeck_relaunch") == 1 then
       Engine.SetDvar("partydeck_relaunch", 0)
       -- once the lobby menu is made (this file runs too early, and Lua timers stop later in the load)
@@ -69,6 +70,7 @@ if not Engine.IsInGame() then
         if name == "Lobby" then
           CoD.Menu.NewForUIEditor = newMenu
           Engine.SetDvar("party_minplayers", 1)
+          pcall(function() local l = io.open("Z:\\dev\\shm\\partydeck-bo3-settings.log", "a") l:write("relaunch: launchgame", "\n") l:close() end)
           Engine.Exec(nil, "launchgame")
         end
         return menu
@@ -256,6 +258,7 @@ log("loaded", tostring(Engine.GetCurrentMap()))
 -- normally ends: an in-game map_restart or map change loses these ui_scripts until the next game from the lobby.
 local function toLobby(relaunch)
   return function()
+    log("end game choice relaunch=" .. relaunch)
     Engine.Exec(nil, "set partydeck_relaunch " .. relaunch .. "; set partydeck_game_over 2")
   end
 end
