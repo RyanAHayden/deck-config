@@ -24,6 +24,12 @@ for h, st in (("CoD BO2 Zombies", "plutonium/storage/t6"), ("CoD BO2 MP", "pluto
     if h == "CoD BO2 Zombies":  # the host spawns players who join during round 1 instead of leaving them watching
         os.makedirs(os.path.join(t6, "raw/scripts/zm"), exist_ok=True)
         shutil.copy(os.path.join(here, "partydeck_latejoin.gsc"), os.path.join(t6, "raw/scripts/zm/partydeck_latejoin.gsc"))
+    # GAME OVER stays up until a player picks RESTART (A) or MENU (X), like the BO3 handler's end screen
+    if h == "CoD BO2 Zombies":
+        shutil.copy(os.path.join(here, "partydeck_endgame_t6.gsc"), os.path.join(t6, "raw/scripts/zm/partydeck_endgame.gsc"))
+    if h == "CoD BO1 Zombies":
+        os.makedirs(os.path.join(t6, "raw/scripts/sp"), exist_ok=True)
+        shutil.copy(os.path.join(here, "partydeck_endgame_t5.gsc"), os.path.join(t6, "raw/scripts/sp/partydeck_endgame.gsc"))
     if h in ("CoD BO1 Zombies", "CoD WaW Zombies"):  # stops the join loop in matches (it held every button bind), allows hot join
         os.makedirs(os.path.join(t6, "raw/scripts/sp"), exist_ok=True)
         gsc = "partydeck_join_t5.gsc" if h == "CoD BO1 Zombies" else "partydeck_join_t4.gsc"
