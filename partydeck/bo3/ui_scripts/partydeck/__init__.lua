@@ -300,3 +300,18 @@ pcall(function()
     return newRow(menu, controller, ...)
   end
 end)
+
+-- Custom (workshop) maps bring their own HUD, which may not build CoD.ScoreboardRowWidget rows (zm_cck didn't): also
+-- attach the poller to any HUD menu as it's made (T7Hud_*, the name the mod tools give a map's HUD).
+pcall(function()
+  local newMenu = CoD.Menu.NewForUIEditor
+  CoD.Menu.NewForUIEditor = function(name, ...)
+    local menu = newMenu(name, ...)
+    if type(name) == "string" and name:match("^T7Hud") and menu and not menu.partydeckEndGame then
+      menu.partydeckEndGame = true
+      pcall(addEndGamePoller, menu)
+      log("end game poller on", name)
+    end
+    return menu
+  end
+end)
