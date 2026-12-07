@@ -4,6 +4,7 @@
 --   only 5 rows: adds a SETTINGS popup (BO3's own options widget) for the pause list's SETTINGS entry, and grows
 --   the map's list to fit every entry.
 -- * Game over (with custom_scripts/zm/partydeck_endgame.gsc): RESTART or CHANGE MAP / MENU for the host.
+-- * The others auto-join a local instance's game from the menus.
 -- * Menu music only from player 1; SETTINGS in the pause list even when a map brings its own list (zm_cck).
 -- Everything is pcall'd: on any error the map's menu is left as it was.
 if not Engine.IsInGame() then
@@ -72,6 +73,43 @@ if not Engine.IsInGame() then
         end
         return menu
       end
+    end
+  end)
+  -- Auto-join: from the menus (the Lobby menu lasts the whole frontend), connect to whichever local instance is hosting
+  -- a game, as JOIN LOCAL PARTY does: the host writes its port to /dev/shm when its game loads and empties it back in the
+  -- menus. Tries every 2 s, then waits 15 s after a connect, so one that fails (host still loading) is retried.
+  pcall(function()
+    local own = Engine.DvarInt(nil, "net_port")
+    local newMenu = CoD.Menu.NewForUIEditor
+    CoD.Menu.NewForUIEditor = function(name, ...)
+      local menu = newMenu(name, ...)
+      if name == "Lobby" and menu and not menu.partydeckAutoJoin then
+        menu.partydeckAutoJoin = true
+        local quiet = 0
+        pcall(function()
+          menu:addElement(LUI.UITimer.newElementTimer(2000, false, function()
+            if quiet > 0 then
+              quiet = quiet - 1
+              return
+            end
+            local f = io.open("Z:\\dev\\shm\\partydeck-bo3-host", "r")
+            local port = f and tonumber(f:read("*l") or "")
+            if f then
+              f:close()
+            end
+            if port and port ~= own and not Engine.IsInGame() then
+              quiet = 7
+              local l = io.open("Z:\\dev\\shm\\partydeck-bo3-settings.log", "a")
+              if l then
+                l:write("autojoin ", tostring(own), " -> ", tostring(port), "\n")
+                l:close()
+              end
+              Engine.Exec(nil, "connect 127.0.0.1:" .. port)
+            end
+          end))
+        end)
+      end
+      return menu
     end
   end)
   return
@@ -309,6 +347,9 @@ pcall(function()
     local menu = newMenu(name, ...)
     if type(name) == "string" and name:match("^T7Hud") and menu and not menu.partydeckEndGame then
       menu.partydeckEndGame = true
+      -- this is the HUD at map start: a game-over flag left from the last game (dvars outlive the map) opened the menu
+      -- on joining
+      Engine.Exec(nil, "set partydeck_game_over 0")
       pcall(addEndGamePoller, menu)
       log("end game poller on", name)
     end
