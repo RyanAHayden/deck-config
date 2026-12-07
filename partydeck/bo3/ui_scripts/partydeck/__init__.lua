@@ -77,6 +77,21 @@ if not Engine.IsInGame() then
       end
     end
   end)
+  -- Private game countdown: 2 s instead of 9. Logs the defaults, since the unit isn't documented: values near 9000 mean ms.
+  pcall(function()
+    local l = io.open("Z:\\dev\\shm\\partydeck-bo3-settings.log", "a")
+    for _, d in ipairs({ "lobbyTimerZMStartInterval", "lobbyTimerStartInterval" }) do
+      local v = Engine.DvarInt(nil, d)
+      if l then
+        l:write("countdown ", d, " was ", tostring(v), "\n")
+      end
+      -- keep the unit the default uses
+      Engine.SetDvar(d, (v and v >= 1000) and 2000 or 2)
+    end
+    if l then
+      l:close()
+    end
+  end)
   -- Title screen (menu "Main"): it waits for a button press, and a synthetic gamepad_button event doesn't count. Catch the
   -- callback it registers for A (or Start) and call it 2 s after it opens.
   pcall(function()
