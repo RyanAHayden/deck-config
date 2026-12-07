@@ -40,7 +40,7 @@ for h, st in (("CoD BO2 Zombies", "plutonium/storage/t6"), ("CoD BO2 MP", "pluto
     args = d["args"].split()
     if "logfile" not in args:
         args[args.index("-lan") + 1:args.index("-lan") + 1] = ["+set", "logfile", "2"]
-    if "plutonium_branding" not in args:  # the "Plutonium T6" watermark in the corner
+    if "plutonium_branding" not in args:  # Plutonium's logo; the faint "Plutonium T6" corner text has no setting
         args[args.index("-lan") + 1:args.index("-lan") + 1] = ["+set", "plutonium_branding", "0"]
     # 120 fps cap and no vsync: on the 240 Hz desktop vsync held games at 40 fps (BO3); the Deck's gamescope caps at its own rate
     for k, v in (("com_maxfps", "120"), ("r_vsync", "0")):
