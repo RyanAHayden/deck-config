@@ -77,6 +77,36 @@ if not Engine.IsInGame() then
       end
     end
   end)
+  -- Title screen: it waits for a button press. Log the frontend menus (to name it) and send the first menu that isn't
+  -- the Lobby an A press after 2 s.
+  pcall(function()
+    local newMenu = CoD.Menu.NewForUIEditor
+    local pressed = false
+    CoD.Menu.NewForUIEditor = function(name, ...)
+      local menu = newMenu(name, ...)
+      pcall(function()
+        local l = io.open("Z:\\dev\\shm\\partydeck-bo3-settings.log", "a")
+        l:write("frontend menu ", tostring(name), "\n")
+        l:close()
+      end)
+      if not pressed and menu and name ~= "Lobby" then
+        pressed = true
+        pcall(function()
+          menu:addElement(LUI.UITimer.newElementTimer(2000, true, function()
+            local ok, err = pcall(function()
+              local c = Engine.GetPrimaryController() or 0
+              menu:processEvent({ name = "gamepad_button", button = "primary", down = true, controller = c })
+              menu:processEvent({ name = "gamepad_button", button = "primary", down = false, controller = c })
+            end)
+            local l = io.open("Z:\\dev\\shm\\partydeck-bo3-settings.log", "a")
+            l:write("title A press on ", tostring(name), " ", tostring(ok), " ", tostring(err), "\n")
+            l:close()
+          end))
+        end)
+      end
+      return menu
+    end
+  end)
   -- Auto-join: from the menus (the Lobby menu lasts the whole frontend), connect to whichever local instance is hosting
   -- a game, as JOIN LOCAL PARTY does: the host writes its port to /dev/shm when its game loads and empties it back in the
   -- menus. Tries every 2 s, then waits 15 s after a connect, so one that fails (host still loading) is retried.
@@ -258,8 +288,9 @@ log("loaded", tostring(Engine.GetCurrentMap()))
 -- normally ends: an in-game map_restart or map change loses these ui_scripts until the next game from the lobby.
 local function toLobby(relaunch)
   return function()
-    log("end game choice relaunch=" .. relaunch)
-    Engine.Exec(nil, "set partydeck_relaunch " .. relaunch .. "; set partydeck_game_over 2")
+    log("end game choice restart=" .. relaunch)
+    -- RESTART: map_restart in the map (custom_scripts' partydeck_endgame.gsc); the other choice leaves through the lobby
+    Engine.Exec(nil, "set partydeck_game_over " .. (relaunch == 1 and 3 or 2))
   end
 end
 

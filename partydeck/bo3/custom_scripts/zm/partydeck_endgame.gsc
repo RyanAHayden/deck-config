@@ -18,5 +18,13 @@ function autoexec hold_game_over()
 	// the menu's choice (RESTART also sets partydeck_relaunch for the lobby): leave the way a game normally ends
 	while (GetDvarInt("partydeck_game_over") == 4)
 		wait 0.1;
+	// 3 = RESTART: the same map again, everyone still in (the ui_scripts don't survive it, so the next GAME OVER
+	// leaves after 15 s); 2 = CHANGE MAP / MENU
+	if (GetDvarInt("partydeck_game_over") == 3)
+	{
+		SetDvar("partydeck_game_over", 0);
+		map_restart(false);
+		return;
+	}
 	ExitLevel(0);
 }
