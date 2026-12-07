@@ -299,7 +299,17 @@ local function addSettings(ds)
       end
     end
     local root = Engine.CreateModel(Engine.GetModelForController(controller), list.customDataSourceHelper)
+    local have = {}
+    for _, item in ipairs(items) do
+      local m = Engine.GetModel(item.model, "displayText")
+      if m then
+        have[tostring(Engine.GetModelValue(m))] = true
+      end
+    end
     local function add(id, text, popup, at)
+      if have[text] then
+        return
+      end
       local model = Engine.CreateModel(root, id)
       Engine.SetModelValue(Engine.CreateModel(model, "displayText"), text)
       Engine.SetModelValue(Engine.CreateModel(model, "action"), function(self, element, c)
