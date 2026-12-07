@@ -355,7 +355,14 @@ end
 -- on the root or on the HUD that's up when this file runs stop later in the load).
 local function addEndGamePoller(hud)
   local ticks = 0
+  local lastLateJoin
   hud:addElement(LUI.UITimer.newElementTimer(500, false, function()
+    -- custom_scripts/zm/partydeck_latejoin.gsc reports its steps here (GSC can't write files)
+    local lj = Engine.DvarString(nil, "partydeck_latejoin")
+    if lj and lj ~= "" and lj ~= lastLateJoin then
+      lastLateJoin = lj
+      log("latejoin", tostring(Engine.DvarInt(nil, "net_port")), lj)
+    end
     if Engine.DvarInt(nil, "partydeck_game_over") ~= 1 then
       ticks = 0
       return
