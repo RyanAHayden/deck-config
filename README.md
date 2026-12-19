@@ -4,6 +4,8 @@ Setup for the Steam Deck (`deck`, SteamOS, user `deck`). Small on purpose.
 
 - `apply.sh` — push managed config to the deck. Currently: `systemd/sunshine.service`, a user unit
   that starts the Sunshine flatpak with the session (Gaming Mode and Desktop). Web UI: https://deck:47990.
+  Also `systemd/steam-launcher.service.d/decky.conf`: recreates the flag file Decky needs before each Gaming Mode
+  Steam start (without it Decky runs but never shows up).
 - `pull.sh` — snapshot the deck into `state/` (shortcuts, flatpaks, AppImages, enabled user units,
   Proton per shortcut, RetroArch config). `state/` is gitignored: it's personal (paths, account id), so it
   stays local. The Steam account is detected (most recently used `userdata` folder); set `STEAM_ID` to pick one.
