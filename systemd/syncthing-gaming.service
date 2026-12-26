@@ -1,0 +1,12 @@
+[Unit]
+Description=Syncthing in Gaming Mode (Desktop Mode starts it through SyncThingy's autostart instead)
+PartOf=gamescope-session.target
+After=gamescope-session.target
+
+[Service]
+ExecStart=/usr/bin/flatpak run --command=syncthing com.github.zocker_160.SyncThingy serve --no-browser --no-restart
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=gamescope-session.target
